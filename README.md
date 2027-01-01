@@ -1,157 +1,168 @@
+<div align="center">
+
 # drillbox
 
-This project was created with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack), a modern TypeScript stack that combines React, TanStack Router, Express, ORPC, and more.
+**A type-safe full-stack TypeScript monorepo: React, Express, oRPC, Drizzle and Better Auth.**
 
-## Features
+[![CI](https://github.com/LucaMezz/drillbox/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/LucaMezz/drillbox/actions/workflows/ci.yml)
+[![Coverage](https://codecov.io/gh/LucaMezz/drillbox/branch/main/graph/badge.svg)](https://codecov.io/gh/LucaMezz/drillbox)
+[![OSV-Scanner](https://github.com/LucaMezz/drillbox/actions/workflows/osv-scanner.yml/badge.svg?branch=main)](https://github.com/LucaMezz/drillbox/actions/workflows/osv-scanner.yml)
+[![Release](https://img.shields.io/github/v/release/LucaMezz/drillbox)](https://github.com/LucaMezz/drillbox/releases)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196)](https://www.conventionalcommits.org)
 
-- **TypeScript** - For type safety and improved developer experience
-- **TanStack Router** - File-based routing with full type safety
-- **TailwindCSS** - Utility-first CSS for rapid UI development
-- **Shared UI package** - shadcn/ui primitives live in `packages/ui`
-- **Express** - Fast, unopinionated web framework
-- **oRPC** - End-to-end type-safe APIs with OpenAPI integration
-- **Node.js** - Runtime environment
-- **Drizzle** - TypeScript-first ORM
-- **PostgreSQL** - Database engine
-- **Authentication** - Better-Auth
-- **Turborepo** - Optimized monorepo build system
-- **Biome** - Linting and formatting
-- **Husky** - Git hooks for code quality
-- **Starlight** - Documentation site with Astro
+[Getting started](#getting-started) ·
+[Testing](#testing) ·
+[Deployment](#deployment) ·
+[Contributing](#contributing)
 
-## Getting Started
+</div>
 
-First, install the dependencies:
+> [!NOTE]
+> drillbox is in early development. Anything may change before 1.0.
 
-```bash
-pnpm install
+## Stack
+
+| Area | Tools |
+| --- | --- |
+| Web | React, TanStack Router, Tailwind CSS, shadcn/ui, Vite |
+| API | Express, oRPC with OpenAPI, Better Auth |
+| Data | PostgreSQL, Drizzle ORM |
+| Docs | Astro Starlight, with an API reference generated from the OpenAPI spec |
+| Tooling | pnpm, Turborepo, Biome, Vitest, Playwright, Varlock |
+
+The project was scaffolded with
+[Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack).
+
+## Project structure
+
+```text
+drillbox/
+├── apps/
+│   ├── web/      # React frontend
+│   ├── server/   # Express and oRPC backend
+│   └── docs/     # Starlight documentation site
+└── packages/
+    ├── api/      # oRPC procedures and OpenAPI generation
+    ├── auth/     # Better Auth configuration
+    ├── db/       # Drizzle schema and client
+    ├── ui/       # Shared components and styles
+    └── config/   # Shared TypeScript configuration
 ```
 
-## Database Setup
+## Getting started
 
-This project uses PostgreSQL with Drizzle ORM.
+You need Node.js 26 (see `.nvmrc`), pnpm 11 and Docker, or your own PostgreSQL.
 
-1. Make sure you have a PostgreSQL database set up.
-2. Update your `apps/server/.env` file with your PostgreSQL connection details.
+1. Install the dependencies:
 
-3. Apply the schema to your database:
+   ```bash
+   pnpm install
+   ```
+
+2. Set the environment variables. `apps/server/.env` needs `DATABASE_URL`, `BETTER_AUTH_SECRET`,
+   `BETTER_AUTH_URL` and `CORS_ORIGIN`, and `apps/web/.env` needs `VITE_SERVER_URL`. Each app's
+   `.env.schema` is the full reference.
+
+3. Start the database and apply the schema:
+
+   ```bash
+   pnpm db:start
+   pnpm db:push
+   ```
+
+4. Start everything:
+
+   ```bash
+   pnpm dev
+   ```
+
+The web app runs at <http://localhost:3001> and the API at <http://localhost:3000>.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Start all apps in development mode |
+| `pnpm dev:web`, `pnpm dev:server` | Start one app |
+| `pnpm build` | Build all apps |
+| `pnpm check` | Format and lint with Biome, applying fixes |
+| `pnpm check-types` | Type check the workspace |
+| `pnpm db:push` | Push the schema to the database |
+| `pnpm db:generate` | Generate SQL migrations |
+| `pnpm db:migrate` | Run migrations |
+| `pnpm db:studio` | Open Drizzle Studio |
+| `pnpm auth:generate` | Regenerate the auth schema after changing Better Auth options |
+| `pnpm knip` | Find unused files, exports and dependencies |
+| `pnpm syncpack` | Check dependency versions match |
+| `pnpm depcruise` | Check dependency boundaries |
+| `pnpm license-check` | Check dependency licenses |
+
+## Testing
+
+| Level | Command | Needs |
+| --- | --- | --- |
+| Unit | `pnpm test` | Nothing |
+| Integration | `pnpm test:integration` | PostgreSQL |
+| End-to-end | `pnpm test:e2e` | PostgreSQL and Playwright's Chromium |
+
+Integration and end-to-end tests use the `drillbox_test` database on `localhost:5432`. Set
+`TEST_DATABASE_URL` to use another one. Install the browser once with
+`pnpm --filter web exec playwright install chromium`.
+
+Development is test-first. The aim is about 80% unit, 15% integration and 5% end-to-end tests, and
+new code in a pull request needs 80% coverage.
+
+## Environment configuration
+
+Each app owns its environment schema in `.env.schema`, and Varlock generates `src/env.ts` from it
+during installation. Run `pnpm env:generate` after changing a schema. Commit schemas, and keep
+secrets in ignored env files or your deployment platform. See
+[Varlock's monorepo guide](https://varlock.dev/guides/monorepos/).
+
+## Shared UI
+
+shadcn/ui primitives live in `packages/ui`, with design tokens in
+`packages/ui/src/styles/globals.css`. Add a shared component from the project root:
 
 ```bash
-pnpm run db:push
+npx shadcn@latest add dialog -c packages/ui
 ```
 
-Then, run the development server:
-
-```bash
-pnpm run dev
-```
-
-Open [http://localhost:3001](http://localhost:3001) in your browser to see the web application.
-The API is running at [http://localhost:3000](http://localhost:3000).
-
-## UI Customization
-
-React web apps in this stack share shadcn/ui primitives through `packages/ui`.
-
-- Change design tokens and global styles in `packages/ui/src/styles/globals.css`
-- Update shared primitives in `packages/ui/src/components/*`
-- Adjust shadcn aliases or style config in `packages/ui/components.json` and `apps/web/components.json`
-
-### Add more shared components
-
-Run this from the project root to add more primitives to the shared UI package:
-
-```bash
-npx shadcn@latest add accordion dialog popover sheet table -c packages/ui
-```
-
-Import shared components like this:
+Then import it:
 
 ```tsx
 import { Button } from "@drillbox/ui/components/button";
 ```
 
-### Add app-specific blocks
-
-If you want to add app-specific blocks instead of shared primitives, run the shadcn CLI from `apps/web`.
-
-## Environment Configuration
-
-Each app owns its environment schema in `.env.schema`. Varlock generates `src/env.ts` during installation. Run `pnpm run env:generate` after changing a schema. Commit schemas, and keep secrets in ignored env files or your deployment platform.
-
-Import the generated `ENV` accessor in application code. Shared database and auth packages receive configuration or initialized clients from the application. See [Varlock's monorepo guide](https://varlock.dev/guides/monorepos/).
-
-Bun's automatic env loading is disabled in `bunfig.toml`. The framework integration or server bootstrap loads Varlock. Node deployments must include Varlock and its dependencies alongside the app schema.
-
-Run standalone Node/Bun tools that use Varlock from the owning app directory so they load that app's schema and env files. `env:generate` only generates TypeScript files; it does not initialize environment values in a subsequent command.
+Run the shadcn CLI from `apps/web` for blocks only the web app uses.
 
 ## Deployment
 
-### Docker Compose
+Docker Compose builds and runs the web app, the server and PostgreSQL:
 
-- Target: web + server
-- Config: `docker-compose.yml` (app Dockerfiles live in `apps/*/Dockerfile`)
-- Build images: pnpm run docker:build
-- Start: pnpm run docker:up
-- Logs: pnpm run docker:logs
-- Stop: pnpm run docker:down
+| Command | What it does |
+| --- | --- |
+| `pnpm docker:build` | Build the images |
+| `pnpm docker:up` | Build and start the stack |
+| `pnpm docker:logs` | Follow the logs |
+| `pnpm docker:down` | Stop the stack |
 
-Environment variables are read from each app's `.env` file (baked into web builds for public variables) and overridden in `docker-compose.yml` for container networking.
+Variables come from each app's `.env` file and are overridden in `docker-compose.yml` for container
+networking. Public web variables are baked into the web build.
 
-For more details, see the guide on [Deploying with Docker Compose](https://www.better-t-stack.dev/docs/guides/docker).
+## Contributing
 
-## Git Hooks and Formatting
+- Open a pull request against `main`. Pull requests are squash merged.
+- Commit messages and pull request titles follow
+  [Conventional Commits](https://www.conventionalcommits.org).
+- CI runs linting, dependency checks, type checks, tests, builds and Docker image builds. It also
+  reports changes to the public API contract.
 
-- Initialize hooks: `pnpm run prepare`
-- Run checks: `pnpm run check`
+### Releases
 
-## CI and Releases
-
-CI runs on pull requests and `main`: Biome, syncpack, knip, commitlint, type check, build and the
-Docker image builds. Commit messages and pull request titles follow
-[Conventional Commits](https://www.conventionalcommits.org).
-
-release-please keeps a release pull request open with one version and changelog for the whole
-repository. Merging it tags the release. It needs a `RELEASE_PLEASE_TOKEN` repository secret: a
-token with contents and pull requests write access to this repository.
+release-please keeps a release pull request open, with one version and changelog for the whole
+repository. Merging it tags the release. It needs a `RELEASE_PLEASE_TOKEN` repository secret with
+contents and pull requests write access.
 
 To version a component separately later, add it under `packages` in `release-please-config.json`
 and in `.release-please-manifest.json`, and list its path in `exclude-paths` on `"."`.
-
-## Project Structure
-
-```
-drillbox/
-├── apps/
-│   ├── web/         # Frontend application (React + TanStack Router)
-│   ├── docs/        # Documentation site (Astro Starlight)
-│   └── server/      # Backend API (Express, ORPC)
-├── packages/
-│   ├── ui/          # Shared shadcn/ui components and styles
-│   ├── api/         # API layer / business logic
-│   ├── auth/        # Authentication configuration & logic
-│   └── db/          # Database schema & queries
-```
-
-## Available Scripts
-
-- `pnpm run dev`: Start all applications in development mode
-- `pnpm run build`: Build all applications
-- `pnpm run dev:web`: Start only the web application
-- `pnpm run dev:server`: Start only the server
-- `pnpm run check-types`: Check TypeScript types across all apps
-- `pnpm run db:push`: Push schema changes to database
-- `pnpm run db:generate`: Generate database client/types
-- `pnpm run db:migrate`: Run database migrations
-- `pnpm run db:studio`: Open database studio UI
-- `pnpm run check`: Run Biome formatting and linting
-- `cd apps/docs && pnpm run dev`: Start documentation site
-- `cd apps/docs && pnpm run build`: Build documentation site
-- `pnpm run docker:build`: Build the Docker Compose images
-- `pnpm run docker:up`: Build and start the Docker Compose stack
-- `pnpm run docker:logs`: Tail logs from the Docker Compose stack
-- `pnpm run docker:down`: Stop the Docker Compose stack
-
-## Better Auth Schema Generation
-
-After changing auth plugins or schema options, run `pnpm run auth:generate` from the project root. The script runs the Better Auth CLI through `varlock run` from the owning app directory, loading the auth instance from `src/services.ts`. Review the schema changes, then use your ORM's migration workflow to apply them.
