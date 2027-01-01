@@ -1,24 +1,24 @@
 {
-  "name": "@drillbox/auth",
-  "type": "module",
-  "exports": {
-    ".": "./src/index.ts",
-    "./*": "./src/*.ts"
-  },
-  "scripts": {
-    "build": "tsc -b",
-    "check-types": "tsc -b"
-  },
-  "dependencies": {
-    "@better-auth/core": "1.7.32",
-    "@better-auth/drizzle-adapter": "1.7.32",
-    "@drillbox/db": "workspace:*",
-    "better-auth": "catalog:",
-    "drizzle-orm": "catalog:",
-    "zod": "catalog:"
-  },
-  "devDependencies": {
-    "@drillbox/config": "workspace:*",
-    "typescript": "catalog:"
-  }
+	"name": "@drillbox/auth",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./*": "./src/*.ts"
+	},
+	"scripts": {
+		"build": "tsc -b",
+		"check-types": "tsc -b"
+	},
+	"dependencies": {
+		"@better-auth/core": "1.7.32",
+		"@better-auth/drizzle-adapter": "1.7.32",
+		"@drillbox/db": "workspace:*",
+		"better-auth": "catalog:",
+		"drizzle-orm": "catalog:",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@drillbox/config": "workspace:*",
+		"typescript": "catalog:"
+	}
 }
