@@ -1,0 +1,60 @@
+# Instance configuration. Copy this to drillbox.yml, keep the parts you need, and set
+# DRILLBOX_CONFIG_FILE=./drillbox.yml in the .env file beside docker-compose.yml.
+#
+# Everything is optional. The values below are the defaults unless a comment says otherwise.
+# The environment variable named after a setting overrides it.
+#
+# ${NAME} is replaced by an environment variable of the server, so that secrets can stay out of
+# this file. Put variables of your own in apps/server/.env. An unset one stops the server.
+
+auth:
+  password:
+    enabled: true # DRILLBOX_PASSWORD_LOGIN. false leaves only SSO.
+    signUp: true # DRILLBOX_PASSWORD_SIGNUP
+    minLength: 8 # DRILLBOX_PASSWORD_MIN_LENGTH
+
+  signUp:
+    enabled: true # DRILLBOX_SIGNUP. false blocks every new account, SSO included.
+    allowedEmailDomains: [] # DRILLBOX_ALLOWED_EMAIL_DOMAINS, as a,b. Empty allows any.
+
+  requireEmailVerification: false # DRILLBOX_REQUIRE_EMAIL_VERIFICATION. Needs smtp.
+  sessionDays: 7 # DRILLBOX_SESSION_DAYS
+
+  # Any OpenID Connect provider: Authelia, Authentik, Keycloak, Pocket ID, Google and others.
+  # Register <public URL>/api/auth/callback/<id> as the redirect URI. A single provider can also
+  # be set with DRILLBOX_SSO_ID, _NAME, _ISSUER, _CLIENT_ID, _CLIENT_SECRET and _SIGNUP.
+  # sso:
+  #   - id: authentik
+  #     name: Authentik
+  #     issuer: https://auth.example.com/application/o/drillbox/
+  #     clientId: drillbox
+  #     clientSecret: ${AUTHENTIK_CLIENT_SECRET}
+  #     scopes: [openid, profile, email]
+  #     signUp: true # false admits only people who already have an account
+
+  # Created at startup if the email has no account, even when sign-up is off.
+  # admin:
+  #   name: Admin # DRILLBOX_ADMIN_NAME
+  #   email: admin@example.com # DRILLBOX_ADMIN_EMAIL
+  #   password: ${ADMIN_PASSWORD} # DRILLBOX_ADMIN_PASSWORD
+
+account:
+  allowDeletion: true # DRILLBOX_ACCOUNT_DELETION
+
+# Needed for password reset, email changes and email verification.
+# smtp:
+#   host: smtp.example.com # SMTP_HOST
+#   port: 587 # SMTP_PORT
+#   secure: false # SMTP_SECURE. true is for port 465.
+#   user: drillbox # SMTP_USER
+#   password: ${MAIL_PASSWORD} # SMTP_PASSWORD
+#   from: drillbox@example.com # SMTP_FROM
+
+mcp:
+  enabled: true # DRILLBOX_MCP
+
+# Any OpenAI-compatible endpoint, such as Ollama.
+# assistant:
+#   baseUrl: http://ollama:11434/v1 # ASSISTANT_BASE_URL
+#   apiKey: ${LLM_API_KEY} # ASSISTANT_API_KEY
+#   model: qwen3 # ASSISTANT_MODEL

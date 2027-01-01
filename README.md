@@ -63,12 +63,14 @@ You need Node.js 26 (see `.nvmrc`), pnpm 11 and Docker, or your own PostgreSQL.
    `BETTER_AUTH_URL` and `CORS_ORIGIN`, and `apps/web/.env` needs `VITE_SERVER_URL`. Each app's
    `.env.schema` is the full reference.
 
-3. Start the database and apply the schema:
+3. Start the database. The server applies the migrations when it starts.
 
    ```bash
    pnpm db:start
-   pnpm db:push
    ```
+
+   A database filled by `pnpm db:push` has no migration history, so the server cannot start on it.
+   Recreate it first.
 
 4. Start everything:
 
@@ -147,8 +149,34 @@ Docker Compose builds and runs the web app, the server and PostgreSQL:
 | `pnpm docker:logs`  | Follow the logs           |
 | `pnpm docker:down`  | Stop the stack            |
 
-Variables come from each app's `.env` file and are overridden in `docker-compose.yml` for container
-networking. Public web variables are baked into the web build.
+`apps/server/.env` must set `BETTER_AUTH_SECRET`. Everything else goes in a `.env` file beside
+`docker-compose.yml`. Set `DRILLBOX_PUBLIC_URL` there to the address people open, such as
+`http://192.168.1.20:3001`. It defaults to `http://localhost:3001`, and signing in from any other
+address is refused. Rebuild the web image after changing it.
+
+Only the web container publishes a port. It passes API requests on to the server.
+
+### Configuring an instance
+
+Sign-up, password login, SSO providers, SMTP, the first admin and the assistant are set with
+`DRILLBOX_*`, `SMTP_*` and `ASSISTANT_*` variables, or in a YAML file, which can also hold several
+SSO providers. [`drillbox.example.yml`](drillbox.example.yml) describes every setting and its
+variable. To use a file, copy it to `drillbox.yml` and set `DRILLBOX_CONFIG_FILE=./drillbox.yml`.
+
+For example, this allows SSO only:
+
+```bash
+DRILLBOX_PUBLIC_URL=https://drillbox.example.com
+DRILLBOX_PASSWORD_LOGIN=false
+DRILLBOX_SSO_ID=authentik
+DRILLBOX_SSO_NAME=Authentik
+DRILLBOX_SSO_ISSUER=https://auth.example.com/application/o/drillbox/
+DRILLBOX_SSO_CLIENT_ID=drillbox
+DRILLBOX_SSO_CLIENT_SECRET=change-me
+```
+
+Register `<public URL>/api/auth/callback/<SSO id>` as the redirect URI at the provider. The server
+stops at startup, and names the setting, if the configuration is invalid.
 
 ## Contributing
 
