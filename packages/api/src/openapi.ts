@@ -5,16 +5,16 @@ import { ZodToJsonSchemaConverter } from "@orpc/zod";
 import { appRouter } from "./routers/index";
 
 const generator = new OpenAPIGenerator({
-  converters: [new ZodToJsonSchemaConverter()],
+	converters: [new ZodToJsonSchemaConverter()],
 });
 
 export const apiReference = new OpenAPIReferenceHandlerPlugin({
-  provider: "scalar",
-  spec: ({ prefix }) =>
-    generator.generate(appRouter, {
-      base: {
-        info: { title: "drillbox", version: "1.0.0" },
-        servers: [{ url: prefix ?? "/" }],
-      },
-    }),
+	provider: "scalar",
+	spec: ({ prefix }) =>
+		generator.generate(appRouter, {
+			base: {
+				info: { title: "drillbox", version: "1.0.0" },
+				servers: [{ url: prefix ?? "/" }],
+			},
+		}),
 });
