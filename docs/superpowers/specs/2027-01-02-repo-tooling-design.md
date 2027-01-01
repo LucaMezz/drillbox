@@ -31,9 +31,15 @@ messages, unused code and dependency versions, all enforced in CI.
 - **Token:** release-please uses a personal access token from a repository secret, because
   PRs opened with the default `GITHUB_TOKEN` do not trigger CI. The user adds the secret.
 
+## Repositories
+
+A private GitHub repository is the only git remote (`origin`). A private Forgejo repository on
+`git.mezzalab.dev` is a pull mirror of it, so it needs no local remote. The mirror needs a
+read-only GitHub token, which the user supplies.
+
 ## Non-goals
 
-Publishing packages or images, deployment, adding tests, creating the GitHub repository.
+Publishing packages or images, deployment, adding tests.
 
 ## Approaches
 
