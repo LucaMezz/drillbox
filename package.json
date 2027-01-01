@@ -33,7 +33,8 @@
 		"knip": "knip",
 		"syncpack": "syncpack lint",
 		"depcruise": "node scripts/check-dependencies.mjs",
-		"license-check": "node scripts/check-licenses.mjs"
+		"license-check": "node scripts/check-licenses.mjs",
+		"test": "turbo run test"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.12",
