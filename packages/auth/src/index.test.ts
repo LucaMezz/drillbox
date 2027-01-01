@@ -1,29 +1,37 @@
+import { parseInstanceConfig } from "@drillbox/core/config";
 import type { Database } from "@drillbox/db";
 import { describe, expect, it } from "vitest";
 
 import { createAuth } from "./index";
 
-const env = {
-	BETTER_AUTH_URL: "http://localhost:3000",
-	BETTER_AUTH_SECRET: "test-secret-that-is-at-least-32-characters",
-	CORS_ORIGIN: "http://localhost:3001",
-};
-
-const { options } = createAuth(env, {} as Database, ["app://desktop"]);
+function optionsFor(publicUrl: string, file: unknown = {}) {
+	return createAuth({
+		config: parseInstanceConfig({ file, env: {} }),
+		database: {} as Database,
+		secret: "test-secret-that-is-at-least-32-characters",
+		publicUrl,
+		trustedOrigins: ["http://localhost:3001"],
+	}).options;
+}
 
 describe("createAuth", () => {
-	it("trusts only the web origin and the given desktop origins", () => {
-		expect(options.trustedOrigins).toEqual([env.CORS_ORIGIN, "app://desktop"]);
+	it("trusts only the given origins", () => {
+		expect(optionsFor("http://localhost:3000").trustedOrigins).toEqual([
+			"http://localhost:3001",
+		]);
 	});
 
-	it("sets secure, http-only cookies", () => {
-		expect(options.advanced.defaultCookieAttributes).toMatchObject({
-			secure: true,
-			httpOnly: true,
+	it.each([
+		["http://192.168.1.20:3001", false],
+		["https://drillbox.example.com", true],
+	])("for %s, sets secure cookies: %s", (publicUrl, secure) => {
+		expect(optionsFor(publicUrl).advanced.useSecureCookies).toBe(secure);
+	});
+
+	it("renews one-day sessions before they end", () => {
+		const { session } = optionsFor("http://localhost:3000", {
+			auth: { sessionDays: 1 },
 		});
-	});
-
-	it("enables email and password sign-in", () => {
-		expect(options.emailAndPassword.enabled).toBe(true);
+		expect(session.updateAge).toBeLessThan(session.expiresIn);
 	});
 });

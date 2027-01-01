@@ -14,8 +14,7 @@ export default defineConfig({
 	// Never reuses a running server: that one would be on the development database.
 	webServer: [
 		{
-			command:
-				"pnpm --filter @drillbox/db exec drizzle-kit push --force && pnpm --filter server dev",
+			command: "pnpm --filter server dev",
 			url: "http://localhost:3000",
 			reuseExistingServer: false,
 			env: {

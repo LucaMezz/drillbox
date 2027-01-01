@@ -15,19 +15,18 @@ import { createFsDrain } from "evlog/fs";
 import express from "express";
 
 import { createContext } from "./context";
-import { ENV } from "./env.server";
-import { auth } from "./services";
+import type { Services } from "./services";
 
 initLogger({
 	env: { service: "drillbox-server" },
 });
 
-const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
-	exclude: ["/api/auth/**"],
-	maskEmail: true,
-});
-
-export function createApp() {
+export function createApp(services: Services) {
+	const { auth, webOrigin } = services;
+	const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
+		exclude: ["/api/auth/**"],
+		maskEmail: true,
+	});
 	const app = express();
 
 	app.use(
@@ -43,7 +42,7 @@ export function createApp() {
 
 	app.use(
 		cors({
-			origin: ENV.CORS_ORIGIN,
+			origin: webOrigin,
 			methods: ["GET", "POST", "OPTIONS"],
 			allowedHeaders: ["Content-Type", "Authorization"],
 			credentials: true,
@@ -71,13 +70,13 @@ export function createApp() {
 	app.use(async (req, res, next) => {
 		const rpcResult = await rpcHandler.handle(req, res, {
 			prefix: "/rpc",
-			context: () => createContext({ req }),
+			context: () => createContext(services, req),
 		});
 		if (rpcResult.matched) return;
 
 		const apiResult = await apiHandler.handle(req, res, {
 			prefix: "/api-reference",
-			context: () => createContext({ req }),
+			context: () => createContext(services, req),
 		});
 		if (apiResult.matched) return;
 

@@ -1,7 +1,66 @@
+import type { Context as ApiContext } from "@drillbox/api/context";
 import { createAuth } from "@drillbox/auth";
+import { AccessKeyService } from "@drillbox/core/access-keys";
+import {
+	type InstanceConfig,
+	publicInstanceConfig,
+} from "@drillbox/core/config";
+import type { Mailer } from "@drillbox/core/mail";
+import { PreferencesService } from "@drillbox/core/preferences";
+import { accountTools, ToolRegistry } from "@drillbox/core/tools";
 import { createDb } from "@drillbox/db";
+import { DrizzleAccessKeyRepository } from "@drillbox/db/repositories/access-keys";
+import { DrizzlePreferencesRepository } from "@drillbox/db/repositories/preferences";
+import { DrizzleUserDirectory } from "@drillbox/db/repositories/users";
 
-import { ENV } from "./env.server";
+export type ServicesOptions = {
+	config: InstanceConfig;
+	databaseUrl: string;
+	secret: string;
+	/** The origin people open in the browser. */
+	publicUrl: string;
+	/** The origin of the web app, where that differs, as in development. */
+	webOrigin: string;
+	/** Absent when the instance has no SMTP server. */
+	mailer?: Mailer | undefined;
+};
 
-export const db = createDb(ENV);
-export const auth = createAuth(ENV, db);
+/** Wires the packages together. Nothing else constructs a service. */
+export function createServices({
+	config,
+	databaseUrl,
+	secret,
+	publicUrl,
+	webOrigin,
+	mailer,
+}: ServicesOptions) {
+	const db = createDb({ DATABASE_URL: databaseUrl });
+	const auth = createAuth({
+		config,
+		database: db,
+		mailer,
+		secret,
+		publicUrl,
+		trustedOrigins: [webOrigin],
+	});
+	const preferences = new PreferencesService(
+		new DrizzlePreferencesRepository(db),
+	);
+	const accessKeys = new AccessKeyService(new DrizzleAccessKeyRepository(db));
+	const tools = new ToolRegistry(
+		accountTools({
+			users: new DrizzleUserDirectory(db),
+			preferences,
+			accessKeys,
+		}),
+	);
+	const api: ApiContext["services"] = {
+		instance: publicInstanceConfig(config),
+		preferences,
+		accessKeys,
+		assistant: null,
+	};
+	return { config, db, auth, tools, api, webOrigin };
+}
+
+export type Services = ReturnType<typeof createServices>;
