@@ -3,8 +3,8 @@
 	"type": "module",
 	"main": "src/index.ts",
 	"scripts": {
-		"build": "tsc -b ../../packages/api && tsdown",
-		"check-types": "tsc -b ../../packages/api && tsc --noEmit",
+		"build": "tsc -b ../../packages/api ../../packages/mcp ../../packages/agent && tsdown",
+		"check-types": "tsc -b ../../packages/api ../../packages/mcp ../../packages/agent && tsc --noEmit",
 		"compile": "bun build --compile --no-compile-autoload-dotenv --minify --sourcemap --bytecode ./src/index.ts --outfile server",
 		"dev": "tsx watch src/index.ts",
 		"start": "node dist/index.mjs",
@@ -12,9 +12,12 @@
 		"auth:generate": "varlock run -- pnpm dlx auth@latest generate --config src/services.ts --output ../../packages/db/src/schema/auth.ts --yes"
 	},
 	"dependencies": {
+		"@drillbox/agent": "workspace:*",
 		"@drillbox/api": "workspace:*",
 		"@drillbox/auth": "workspace:*",
+		"@drillbox/core": "workspace:*",
 		"@drillbox/db": "workspace:*",
+		"@drillbox/mcp": "workspace:*",
 		"@orpc/openapi": "catalog:",
 		"@orpc/server": "catalog:",
 		"@orpc/zod": "catalog:",
@@ -22,11 +25,14 @@
 		"cors": "^2.8.6",
 		"evlog": "^2.41.0",
 		"express": "^5.3.0",
+		"nodemailer": "^11.4.1",
 		"varlock": "catalog:",
+		"yaml": "^2.9.1",
 		"zod": "catalog:"
 	},
 	"devDependencies": {
 		"@drillbox/config": "workspace:*",
+		"@modelcontextprotocol/sdk": "^1.32.3",
 		"@types/cors": "^2.8.19",
 		"@types/express": "^5.0.6",
 		"@types/node": "catalog:",

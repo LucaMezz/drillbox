@@ -1,0 +1,21 @@
+{
+	"name": "@drillbox/mcp",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"build": "tsc -b",
+		"check-types": "tsc -b"
+	},
+	"dependencies": {
+		"@drillbox/core": "workspace:*",
+		"@modelcontextprotocol/sdk": "^1.32.3",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@drillbox/config": "workspace:*",
+		"typescript": "catalog:",
+		"vitest": "^5.1.2"
+	}
+}

@@ -15,6 +15,7 @@
 		"db:migrate": "drizzle-kit migrate"
 	},
 	"dependencies": {
+		"@drillbox/core": "workspace:*",
 		"drizzle-orm": "catalog:",
 		"pg": "^8.23.1",
 		"zod": "catalog:"
@@ -24,6 +25,7 @@
 		"@types/pg": "^8.23.1",
 		"drizzle-kit": "1.0.0-rc.6",
 		"typescript": "catalog:",
-		"varlock": "catalog:"
+		"varlock": "catalog:",
+		"vitest": "^5.1.2"
 	}
 }

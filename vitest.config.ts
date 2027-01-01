@@ -8,7 +8,10 @@ const webSrc = fileURLToPath(new URL("./apps/web/src", import.meta.url));
 export default defineConfig({
 	test: {
 		coverage: {
-			include: ["apps/{server,web}/src/**", "packages/{api,auth,db}/src/**"],
+			include: [
+				"apps/{server,web}/src/**",
+				"packages/{agent,api,auth,core,db,mcp}/src/**",
+			],
 			exclude: [
 				"**/*.test.{ts,tsx}",
 				"**/env.ts",

@@ -20,6 +20,12 @@ export default {
 			to: { path: "^apps/", pathNot: "^apps/$1/" },
 		},
 		{
+			name: "core-imports-nothing-internal",
+			severity: "error",
+			from: { path: "^packages/core/" },
+			to: { path: "^(apps|packages)/", pathNot: "^packages/core/" },
+		},
+		{
 			name: "not-to-unresolvable",
 			severity: "error",
 			from: {},
