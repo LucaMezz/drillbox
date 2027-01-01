@@ -30,7 +30,9 @@
 			"!**/.agents",
 			"!**/.claude",
 			"!**/.superpowers",
-			"!skills-lock.json"
+			"!skills-lock.json",
+			"!.release-please-manifest.json",
+			"!CHANGELOG.md"
 		]
 	},
 	"formatter": {
