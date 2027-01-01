@@ -105,6 +105,19 @@ For more details, see the guide on [Deploying with Docker Compose](https://www.b
 - Initialize hooks: `pnpm run prepare`
 - Run checks: `pnpm run check`
 
+## CI and Releases
+
+CI runs on pull requests and `main`: Biome, syncpack, knip, commitlint, type check, build and the
+Docker image builds. Commit messages and pull request titles follow
+[Conventional Commits](https://www.conventionalcommits.org).
+
+release-please keeps a release pull request open with one version and changelog for the whole
+repository. Merging it tags the release. It needs a `RELEASE_PLEASE_TOKEN` repository secret: a
+token with contents and pull requests write access to this repository.
+
+To version a component separately later, add it under `packages` in `release-please-config.json`
+and in `.release-please-manifest.json`, and list its path in `exclude-paths` on `"."`.
+
 ## Project Structure
 
 ```
