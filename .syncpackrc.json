@@ -1,0 +1,9 @@
+{
+	"versionGroups": [
+		{
+			"label": "Local package versions are managed by release-please",
+			"dependencyTypes": ["local"],
+			"isIgnored": true
+		}
+	]
+}

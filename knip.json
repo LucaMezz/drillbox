@@ -1,0 +1,17 @@
+{
+	"$schema": "https://unpkg.com/knip@6/schema.json",
+	"ignore": [".agents/**"],
+	"ignoreExportsUsedInFile": true,
+	"ignoreIssues": {
+		"apps/web/src/routes/**": ["exports"],
+		"packages/api/src/index.ts": ["duplicates"]
+	},
+	"workspaces": {
+		"apps/server": {
+			"ignoreDependencies": ["@orpc/zod", "zod"]
+		},
+		"apps/web": {
+			"ignoreDependencies": ["@orpc/server", "tailwindcss"]
+		}
+	}
+}
