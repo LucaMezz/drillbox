@@ -31,14 +31,18 @@
 		"check": "biome check --write .",
 		"prepare": "husky",
 		"knip": "knip",
-		"syncpack": "syncpack lint"
+		"syncpack": "syncpack lint",
+		"depcruise": "node scripts/check-dependencies.mjs",
+		"license-check": "node scripts/check-licenses.mjs"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.12",
 		"@commitlint/cli": "^21.3.0",
 		"@commitlint/config-conventional": "^21.3.0",
 		"@drillbox/config": "workspace:*",
+		"@swc/core": "^1.16.32",
 		"@types/node": "catalog:",
+		"dependency-cruiser": "^18.9.1",
 		"husky": "^9.1.7",
 		"knip": "^6.59.0",
 		"lint-staged": "^17.7.1",
