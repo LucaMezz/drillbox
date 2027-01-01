@@ -1,0 +1,82 @@
+{
+  "skills": {
+    "analyze-logs": {
+      "computedHash": "a7490f3728021a78e0ce56715a30f7c6abf48c06de2a04e70be2c5d91c64eca6",
+      "source": "evlog.dev",
+      "sourceType": "well-known",
+      "sourceUrl": "https://www.evlog.dev",
+      "wellKnownDigest": "sha256:ecd25417c7c34e295bf2cb7ae9bf7bf3f3353cb6a4ab121c4d5f397c5185b1b0"
+    },
+    "better-auth-best-practices": {
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "computedHash": "2773c3687f2cf96d659049ebf2d8c86058a33541b09360712df0dc6b1404c403",
+      "skillPath": "better-auth/best-practices/SKILL.md",
+      "source": "better-auth/skills",
+      "sourceType": "github"
+    },
+    "better-auth-security-best-practices": {
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "computedHash": "36e9710eaa13c61c00bec00a4902fdc6ed829e6de13127238ae57494e93c1d9d",
+      "skillPath": "security/SKILL.md",
+      "source": "better-auth/skills",
+      "sourceType": "github"
+    },
+    "build-audit-logs": {
+      "computedHash": "e15ab42e225feedb0e1fb85cef3b9b325895f99e48ef9decdd42c385684eafcf",
+      "source": "evlog.dev",
+      "sourceType": "well-known",
+      "sourceUrl": "https://www.evlog.dev",
+      "wellKnownDigest": "sha256:4194ac04d3a72f5455c3b89990460fb35306de5e1ab73a67ec9b56802afb0548"
+    },
+    "email-and-password-best-practices": {
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "computedHash": "407c1244202876daa748818ed41dc55afde1b3f7aec48ae3a1f1c8a7ee40465e",
+      "skillPath": "better-auth/emailAndPassword/SKILL.md",
+      "source": "better-auth/skills",
+      "sourceType": "github"
+    },
+    "review-logging-patterns": {
+      "computedHash": "7cf95571fe6d24db6e2cd8ef5d7d5faf644233c8ef6cd984e78403924d4091d5",
+      "source": "evlog.dev",
+      "sourceType": "well-known",
+      "sourceUrl": "https://www.evlog.dev",
+      "wellKnownDigest": "sha256:5bd10dbc3ee352633489d0cfa798ee3c078de89a5ed1ec9eab60646a923ff5fd"
+    },
+    "shadcn": {
+      "commit": "9e3d25c63d68a5ea920675164d574a1a7b495029",
+      "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "source": "shadcn-ui/ui",
+      "sourceType": "github"
+    },
+    "turborepo": {
+      "commit": "78cd5f7ff6258f41cef28b7dcacc681370497065",
+      "computedHash": "49bb6427015253ce5d93f15dfa6c9ade3f8528f0fbe54769b6da1e1458f058d4",
+      "skillPath": "skills/turborepo/SKILL.md",
+      "source": "vercel/turborepo",
+      "sourceType": "github"
+    },
+    "vercel-composition-patterns": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "b65525acaa709f7565aefd21d5def822cb4169cb1e78cd0e4fef630f084ff088",
+      "skillPath": "skills/composition-patterns/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

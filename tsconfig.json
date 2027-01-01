@@ -1,0 +1,3 @@
+{
+  "extends": "@drillbox/config/tsconfig.base.json"
+}
