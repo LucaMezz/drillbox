@@ -5,9 +5,9 @@ import { authClient } from "@/lib/auth-client";
 import { unwrap } from "@/lib/auth-result";
 import { pageUrl } from "@/lib/page-url";
 
+import type { SignInMethod } from "./sign-in-methods";
+
 const accountsKey = ["auth", "accounts"];
-/** The provider id Better Auth gives to an email and password. */
-const passwordProvider = "credential";
 
 export type User = {
 	name: string;
@@ -15,18 +15,12 @@ export type User = {
 	twoFactorEnabled?: boolean | null;
 };
 
-type SignInMethod = { id: string; providerId: string };
-
 /** The ways the signed-in user can sign in. */
 export function useSignInMethods() {
 	return useQuery({
 		queryKey: accountsKey,
 		queryFn: (): Promise<SignInMethod[]> => unwrap(authClient.listAccounts()),
 	});
-}
-
-export function isPassword({ providerId }: SignInMethod) {
-	return providerId === passwordProvider;
 }
 
 export function useUpdateName() {
@@ -41,21 +35,20 @@ export function useChangeEmail() {
 			unwrap(
 				authClient.changeEmail({
 					newEmail,
-					callbackURL: pageUrl("/settings/account"),
+					callbackURL: pageUrl("/settings/account?emailChange=true"),
 				}),
 			),
 	});
 }
 
 export function useLinkProvider() {
-	const callbackURL = pageUrl("/settings/account");
 	return useMutation({
 		mutationFn: (provider: string) =>
 			unwrap(
 				authClient.linkSocial({
 					provider,
-					callbackURL,
-					errorCallbackURL: callbackURL,
+					callbackURL: pageUrl("/settings/account"),
+					errorCallbackURL: pageUrl("/settings/account?linkFailed=true"),
 				}),
 			),
 	});

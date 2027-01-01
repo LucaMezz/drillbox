@@ -20,13 +20,14 @@ import {
 	requiredPasswordSchema,
 } from "@/lib/validation";
 
-import { isPassword, type User, useSignInMethods } from "./accounts";
+import { type User, useSignInMethods } from "./accounts";
 import {
 	useChangePassword,
 	useRevokeSessions,
 	useSessions,
 } from "./security-mutations";
 import { SettingsCard, SettingsPage } from "./settings-section";
+import { isPassword } from "./sign-in-methods";
 import {
 	DisableTwoFactorDialog,
 	NewRecoveryCodesDialog,

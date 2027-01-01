@@ -53,7 +53,7 @@ describe("email", () => {
 
 		expect(authClient.changeEmail).toHaveBeenCalledWith({
 			newEmail: "new@example.com",
-			callbackURL: `${origin}/settings/account`,
+			callbackURL: `${origin}/settings/account?emailChange=true`,
 		});
 		expect(
 			await screen.findByText(/Open the link we sent to finish/),
@@ -65,6 +65,36 @@ describe("email", () => {
 
 		expect(screen.getByText("ada@example.com")).toBeDefined();
 		expect(screen.queryByLabelText("New email")).toBeNull();
+	});
+});
+
+describe("coming back from a link that failed", () => {
+	it("explains an email change, and not a provider", () => {
+		renderApp(
+			<AccountSettings
+				config={instanceConfig()}
+				user={session.user}
+				failure="emailChange"
+			/>,
+		);
+
+		expect(screen.getByRole("alert").textContent).toBe(
+			"That link has expired. Change your email again to get a new one.",
+		);
+	});
+
+	it("explains a provider that could not be linked", () => {
+		renderApp(
+			<AccountSettings
+				config={instanceConfig()}
+				user={session.user}
+				failure="link"
+			/>,
+		);
+
+		expect(screen.getByRole("alert").textContent).toContain(
+			"That provider could not be linked.",
+		);
 	});
 });
 
@@ -81,7 +111,7 @@ describe("sign-in methods", () => {
 		expect(authClient.linkSocial).toHaveBeenCalledWith({
 			provider: "authentik",
 			callbackURL: `${origin}/settings/account`,
-			errorCallbackURL: `${origin}/settings/account`,
+			errorCallbackURL: `${origin}/settings/account?linkFailed=true`,
 		});
 	});
 

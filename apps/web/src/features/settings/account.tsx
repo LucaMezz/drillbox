@@ -16,8 +16,8 @@ import {
 	requiredPasswordSchema,
 } from "@/lib/validation";
 
+import type { AccountFailure } from "./account-failure";
 import {
-	isPassword,
 	type User,
 	useChangeEmail,
 	useDeleteAccount,
@@ -27,24 +27,27 @@ import {
 	useUpdateName,
 } from "./accounts";
 import { SettingsCard, SettingsPage } from "./settings-section";
+import { canUnlink, isPassword } from "./sign-in-methods";
 
 export function AccountSettings({
 	config,
 	user,
-	linkFailed = false,
+	failure,
 }: {
 	config: InstanceConfig;
 	user: User;
-	linkFailed?: boolean;
+	/** What the user was doing when a link or provider sent them back with an error. */
+	failure?: AccountFailure | undefined;
 }) {
 	return (
 		<SettingsPage title="Account">
 			<NameCard name={user.name} />
-			<EmailCard email={user.email} canChange={config.email} />
-			<SignInMethodsCard
-				providers={config.ssoProviders}
-				linkFailed={linkFailed}
+			<EmailCard
+				email={user.email}
+				canChange={config.email}
+				expired={failure === "emailChange"}
 			/>
+			<SignInMethodsCard config={config} linkFailed={failure === "link"} />
 			{config.accountDeletion && <DeleteAccountCard email={user.email} />}
 		</SettingsPage>
 	);
@@ -83,14 +86,16 @@ function NameCard({ name }: { name: string }) {
 function EmailCard({
 	email,
 	canChange,
+	expired,
 }: {
 	email: string;
 	canChange: boolean;
+	expired: boolean;
 }) {
 	return (
 		<SettingsCard title="Email" description={email}>
 			{canChange ? (
-				<ChangeEmail />
+				<ChangeEmail expired={expired} />
 			) : (
 				<p className="text-muted-foreground">
 					This server cannot send email, so the address cannot be changed.
@@ -100,7 +105,7 @@ function EmailCard({
 	);
 }
 
-function ChangeEmail() {
+function ChangeEmail({ expired }: { expired: boolean }) {
 	const change = useChangeEmail();
 	const form = useForm({
 		defaultValues: { newEmail: "" },
@@ -110,6 +115,11 @@ function ChangeEmail() {
 
 	return (
 		<Form onSubmit={form.handleSubmit}>
+			{expired && change.isIdle && (
+				<Alert variant="destructive">
+					That link has expired. Change your email again to get a new one.
+				</Alert>
+			)}
 			<ErrorAlert error={change.error} />
 			{change.isSuccess && (
 				<Alert>Open the link we sent to finish changing your email.</Alert>
@@ -132,12 +142,13 @@ function ChangeEmail() {
 }
 
 function SignInMethodsCard({
-	providers,
+	config,
 	linkFailed,
 }: {
-	providers: InstanceConfig["ssoProviders"];
+	config: InstanceConfig;
 	linkFailed: boolean;
 }) {
+	const providers = config.ssoProviders;
 	const methods = useSignInMethods();
 	const link = useLinkProvider();
 	const unlink = useUnlink();
@@ -173,7 +184,7 @@ function SignInMethodsCard({
 									className="flex min-h-13 items-center justify-between gap-4 py-2"
 								>
 									<span className="font-medium">{name}</span>
-									{linked.length > 1 && !isPassword(method) && (
+									{canUnlink(method, linked, config) && (
 										<Button
 											variant="outline"
 											onClick={() => setUnlinking({ id: method.id, name })}
