@@ -1,5 +1,12 @@
 import { defineRelationsPart } from "drizzle-orm";
-import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import {
+	boolean,
+	index,
+	integer,
+	pgTable,
+	text,
+	timestamp,
+} from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
 	id: text("id").primaryKey(),
@@ -12,6 +19,7 @@ export const user = pgTable("user", {
 		.defaultNow()
 		.$onUpdate(() => /* @__PURE__ */ new Date())
 		.notNull(),
+	twoFactorEnabled: boolean("two_factor_enabled").default(false),
 });
 
 export const session = pgTable(
@@ -73,8 +81,27 @@ export const verification = pgTable(
 	(table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
+export const twoFactor = pgTable(
+	"two_factor",
+	{
+		id: text("id").primaryKey(),
+		secret: text("secret").notNull(),
+		backupCodes: text("backup_codes").notNull(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		verified: boolean("verified").default(true),
+		failedVerificationCount: integer("failed_verification_count").default(0),
+		lockedUntil: timestamp("locked_until"),
+	},
+	(table) => [
+		index("twoFactor_secret_idx").on(table.secret),
+		index("twoFactor_userId_idx").on(table.userId),
+	],
+);
+
 export const authRelations = defineRelationsPart(
-	{ user, session, account, verification },
+	{ user, session, account, verification, twoFactor },
 	(r) => ({
 		user: {
 			sessions: r.many.session({
@@ -84,6 +111,10 @@ export const authRelations = defineRelationsPart(
 			accounts: r.many.account({
 				from: r.user.id,
 				to: r.account.userId,
+			}),
+			twoFactors: r.many.twoFactor({
+				from: r.user.id,
+				to: r.twoFactor.userId,
 			}),
 		},
 		session: {
@@ -95,6 +126,12 @@ export const authRelations = defineRelationsPart(
 		account: {
 			user: r.one.user({
 				from: r.account.userId,
+				to: r.user.id,
+			}),
+		},
+		twoFactor: {
+			user: r.one.user({
+				from: r.twoFactor.userId,
 				to: r.user.id,
 			}),
 		},
