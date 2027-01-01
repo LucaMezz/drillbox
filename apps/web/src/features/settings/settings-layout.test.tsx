@@ -50,12 +50,14 @@ describe("SettingsLayout", () => {
 			<SettingsLayout config={instanceConfig()}>page</SettingsLayout>,
 		);
 		queryClient.setQueryData(["private"], "data");
+		queryClient.getMutationCache().build(queryClient, {});
 
 		await user.click(screen.getByRole("button", { name: "Sign out" }));
 
 		expect(authClient.signOut).toHaveBeenCalled();
 		expect(navigate).toHaveBeenCalledWith({ to: "/login" });
 		expect(queryClient.getQueryData(["private"])).toBeUndefined();
+		expect(queryClient.getMutationCache().getAll()).toEqual([]);
 	});
 
 	it("opens the menu on a small screen", async () => {

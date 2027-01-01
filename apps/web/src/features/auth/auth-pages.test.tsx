@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { authClient, failure } from "@/testing/auth-client";
@@ -147,6 +148,46 @@ describe("SignIn", () => {
 		expect(screen.getByRole("alert").textContent).toBe(
 			"This server does not accept new accounts for you.",
 		);
+	});
+});
+
+describe("what signing in leaves in memory", () => {
+	async function fill(labels: Record<string, string>, submit: string) {
+		const user = userEvent.setup();
+		for (const [label, value] of Object.entries(labels)) {
+			await user.type(screen.getByLabelText(label), value);
+		}
+		await user.click(button(submit));
+	}
+
+	it.each([
+		[
+			"sign-in",
+			<SignIn key="sign-in" config={instanceConfig()} />,
+			{ Email: "ada@example.com", Password: "correct-horse" },
+			"Sign in",
+		],
+		[
+			"sign-up",
+			<SignUp key="sign-up" config={instanceConfig()} />,
+			{ Name: "Ada", Email: "ada@example.com", Password: "correct-horse" },
+			"Create account",
+		],
+		[
+			"the second factor",
+			<TwoFactor key="2fa" />,
+			{ Code: "123456" },
+			"Verify",
+		],
+	])("is nothing after %s", async (_step, view, labels, submit) => {
+		const { queryClient } = renderApp(view);
+		queryClient.setQueryData(["private"], "the last user's");
+
+		await fill(labels, submit);
+
+		await waitFor(() => expect(navigate).toHaveBeenCalled());
+		expect(queryClient.getQueryData(["private"])).toBeUndefined();
+		expect(queryClient.getMutationCache().getAll()).toEqual([]);
 	});
 });
 

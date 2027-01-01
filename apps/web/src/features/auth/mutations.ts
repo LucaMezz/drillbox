@@ -1,19 +1,31 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
 import { authClient } from "@/lib/auth-client";
 import { AuthError, unwrap } from "@/lib/auth-result";
 import { pageUrl } from "@/lib/page-url";
 
+/** Opens a page without what was in memory, such as the password just entered. */
+function useEnter() {
+	const navigate = useNavigate();
+	const queryClient = useQueryClient();
+	// The cast keeps the router's checks on `to` and `search`.
+	return ((options) => {
+		queryClient.clear();
+		return navigate(options);
+	}) as typeof navigate;
+}
+
 const verifiedUrl = () => pageUrl("/verify-email?verified=true");
 
 export function useSignIn() {
 	const navigate = useNavigate();
+	const enter = useEnter();
 	return useMutation({
 		mutationFn: (credentials: { email: string; password: string }) =>
 			unwrap(authClient.signIn.email(credentials)),
 		onSuccess: (data) =>
-			navigate({
+			enter({
 				to: "twoFactorRedirect" in data ? "/two-factor" : "/dashboard",
 			}),
 		onError: (error, { email }) => {
@@ -39,7 +51,7 @@ export function useSsoSignIn() {
 }
 
 export function useSignUp() {
-	const navigate = useNavigate();
+	const enter = useEnter();
 	return useMutation({
 		mutationFn: (account: { name: string; email: string; password: string }) =>
 			unwrap(
@@ -48,8 +60,8 @@ export function useSignUp() {
 		onSuccess: ({ token }, { email }) =>
 			// Without a token there is no session until the email is verified.
 			token
-				? navigate({ to: "/dashboard" })
-				: navigate({ to: "/verify-email", search: { email } }),
+				? enter({ to: "/dashboard" })
+				: enter({ to: "/verify-email", search: { email } }),
 	});
 }
 
@@ -93,7 +105,7 @@ export type SecondFactor = {
 };
 
 export function useVerifySecondFactor() {
-	const navigate = useNavigate();
+	const enter = useEnter();
 	return useMutation({
 		mutationFn: async ({ method, ...input }: SecondFactor) => {
 			if (method === "app") {
@@ -102,6 +114,6 @@ export function useVerifySecondFactor() {
 				await unwrap(authClient.twoFactor.verifyBackupCode(input));
 			}
 		},
-		onSuccess: () => navigate({ to: "/dashboard" }),
+		onSuccess: () => enter({ to: "/dashboard" }),
 	});
 }
