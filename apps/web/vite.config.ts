@@ -4,7 +4,8 @@ import { varlockVitePlugin } from "@varlock/vite-integration";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-import { ENV } from "./src/env";
+// The varlock plugin has put the app's settings in `process.env` by now.
+const serverUrl = process.env.VITE_SERVER_URL;
 
 // nginx forwards the same paths in the web container, so the browser always
 // talks to one origin.
@@ -15,7 +16,7 @@ export default defineConfig({
 		port: 3001,
 		proxy: Object.fromEntries(
 			// Anchored, or "/api" would also match a module path that starts with it.
-			serverPaths.map((path) => [`^${path}(/|\\?|$)`, ENV.VITE_SERVER_URL]),
+			serverPaths.map((path) => [`^${path}(/|\\?|$)`, { target: serverUrl }]),
 		),
 	},
 	resolve: {

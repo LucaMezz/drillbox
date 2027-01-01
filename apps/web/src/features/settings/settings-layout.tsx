@@ -63,9 +63,10 @@ export function SettingsLayout({
 							{label}
 						</Link>
 					))}
+					<hr className="my-2" />
 					<button
 						type="button"
-						className={`${itemClass} md:mt-auto`}
+						className={itemClass}
 						disabled={signOut.isPending}
 						onClick={() => signOut.mutate()}
 					>
