@@ -30,8 +30,11 @@
 		"@types/cors": "^2.8.19",
 		"@types/express": "^5.0.6",
 		"@types/node": "catalog:",
+		"@types/pg": "^8.23.1",
+		"pg": "^8.23.1",
 		"tsdown": "^0.23.12",
 		"tsx": "^4.23.16",
-		"typescript": "catalog:"
+		"typescript": "catalog:",
+		"vitest": "^5.1.2"
 	}
 }
