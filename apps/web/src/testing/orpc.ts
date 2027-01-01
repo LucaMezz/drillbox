@@ -20,6 +20,7 @@ export const accessKey = {
 
 /** The API, without a server: `vi.mock("@/utils/orpc", () => import(...))`. */
 export const api = {
+	privateData: vi.fn().mockResolvedValue({ message: "This is private" }),
 	preferences: {
 		get: vi.fn().mockResolvedValue(preferences),
 		update: vi.fn().mockResolvedValue(preferences),
