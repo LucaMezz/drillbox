@@ -16,6 +16,9 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     # Placeholders only: nothing here connects to a real service.
     env:
       BETTER_AUTH_SECRET: ci-placeholder-secret-not-used-anywhere
@@ -37,10 +40,14 @@ jobs:
       - run: pnpm depcruise
       - run: pnpm license-check
       - run: pnpm check-types
-      - run: pnpm test
+      - run: pnpm test:coverage
       - run: pnpm build
       # After the build: knip needs the generated route tree.
       - run: pnpm knip
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          flags: unit
 
   commits:
     if: github.event_name == 'pull_request'

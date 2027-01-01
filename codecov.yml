@@ -1,0 +1,17 @@
+coverage:
+  status:
+    project:
+      default:
+        target: auto
+        threshold: 0%
+    patch:
+      default:
+        target: 80%
+
+flag_management:
+  individual_flags:
+    - name: unit
+    - name: integration
+
+ignore:
+  - "packages/ui/**"

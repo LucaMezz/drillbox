@@ -32,7 +32,8 @@
 			"!**/.superpowers",
 			"!skills-lock.json",
 			"!.release-please-manifest.json",
-			"!CHANGELOG.md"
+			"!CHANGELOG.md",
+			"!**/coverage"
 		]
 	},
 	"formatter": {

@@ -3,6 +3,9 @@ node_modules
 .pnp
 .pnp.js
 
+# Test output
+coverage
+
 # Build outputs
 dist
 build
