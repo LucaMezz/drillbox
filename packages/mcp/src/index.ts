@@ -32,43 +32,59 @@ type Identity = { userId: string; scopes: Scope[] };
  * `body` is the parsed JSON body, if the caller has already read the request.
  */
 export function createMcpHandler(deps: Dependencies) {
+	const { onError = console.error } = deps;
 	return async (
 		req: IncomingMessage,
 		res: ServerResponse,
 		body?: unknown,
 	): Promise<void> => {
-		const token = /^Bearer (\S+)$/i.exec(req.headers.authorization ?? "")?.[1];
-		const identity = token ? await deps.accessKeys.verify(token) : null;
-		if (!identity) {
-			refuse(res, 401, "A valid access key is required", {
-				"www-authenticate": "Bearer",
-			});
-			return;
+		try {
+			await handle(deps, req, res, body);
+		} catch (error) {
+			onError(error);
+			if (res.headersSent) res.end();
+			else refuse(res, 500, "Internal server error");
 		}
-		// Without sessions there is no stream to open with GET, nor one to DELETE.
-		if (req.method !== "POST") {
-			refuse(res, 405, "Method not allowed", { allow: "POST" });
-			return;
-		}
-
-		const server = createServer(deps, identity);
-		const transport = new StreamableHTTPServerTransport({
-			sessionIdGenerator: undefined,
-			enableJsonResponse: true,
-		});
-		res.on("close", () => {
-			void server.close();
-		});
-		await server.connect(transport);
-		await transport.handleRequest(req, res, body);
 	};
+}
+
+async function handle(
+	deps: Dependencies,
+	req: IncomingMessage,
+	res: ServerResponse,
+	body: unknown,
+) {
+	const token = /^Bearer (\S+)$/i.exec(req.headers.authorization ?? "")?.[1];
+	const identity = token ? await deps.accessKeys.verify(token) : null;
+	if (!identity) {
+		refuse(res, 401, "A valid access key is required", {
+			"www-authenticate": "Bearer",
+		});
+		return;
+	}
+	// Without sessions there is no stream to open with GET, nor one to DELETE.
+	if (req.method !== "POST") {
+		refuse(res, 405, "Method not allowed", { allow: "POST" });
+		return;
+	}
+
+	const server = createServer(deps, identity);
+	const transport = new StreamableHTTPServerTransport({
+		sessionIdGenerator: undefined,
+		enableJsonResponse: true,
+	});
+	res.on("close", () => {
+		void server.close();
+	});
+	await server.connect(transport);
+	await transport.handleRequest(req, res, body);
 }
 
 function refuse(
 	res: ServerResponse,
 	status: number,
 	message: string,
-	headers: Record<string, string>,
+	headers: Record<string, string> = {},
 ) {
 	res.writeHead(status, { "content-type": "application/json", ...headers }).end(
 		JSON.stringify({
@@ -93,16 +109,24 @@ function createServer(
 		permissions: (await preferences.get(userId)).assistant.tools,
 	});
 
-	server.setRequestHandler(ListToolsRequestSchema, async () => ({
-		tools: registry.list(await filter()).map((tool) => ({
-			name: tool.name,
-			description: tool.description,
-			inputSchema: z.toJSONSchema(tool.inputSchema, {
-				io: "input",
-			}) as McpTool["inputSchema"],
-			annotations: { readOnlyHint: tool.access === "read" },
-		})),
-	}));
+	server.setRequestHandler(ListToolsRequestSchema, async () => {
+		try {
+			return {
+				tools: registry.list(await filter()).map((tool) => ({
+					name: tool.name,
+					description: tool.description,
+					inputSchema: z.toJSONSchema(tool.inputSchema, {
+						io: "input",
+					}) as McpTool["inputSchema"],
+					annotations: { readOnlyHint: tool.access === "read" },
+				})),
+			};
+		} catch (error) {
+			onError(error);
+			// The SDK sends a thrown message to the client as it is.
+			throw new Error("The tools could not be listed");
+		}
+	});
 
 	server.setRequestHandler(
 		CallToolRequestSchema,

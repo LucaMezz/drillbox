@@ -159,6 +159,17 @@ describe("authentication", () => {
 		expect((await post(`Bearer ${token}`)).status).toBe(401);
 	});
 
+	it("answers a generic 500 when the key cannot be checked", async () => {
+		const failure = new Error("select * from access_key failed");
+		vi.spyOn(accessKeys, "verify").mockRejectedValueOnce(failure);
+
+		const response = await post("Bearer dbx_any");
+
+		expect(response.status).toBe(500);
+		expect(await response.text()).not.toContain("access_key");
+		expect(onError).toHaveBeenCalledWith(failure);
+	});
+
 	it("answers 405 to anything but POST, as the endpoint is stateless", async () => {
 		const { token } = await createKey(["read"]);
 
@@ -257,6 +268,17 @@ describe("tools", () => {
 		const result = await call(client, "get_profile");
 
 		expect(result).toEqual({ isError: true, text: "The tool failed" });
+		expect(onError).toHaveBeenCalledWith(failure);
+	});
+
+	it("does not leak why the tools could not be listed", async () => {
+		const failure = new Error("select * from preferences, params: ada");
+		const client = await connect((await createKey(["read"])).token);
+		vi.spyOn(preferences, "get").mockRejectedValueOnce(failure);
+
+		await expect(client.listTools()).rejects.toThrow(
+			/^MCP error -32603: The tools could not be listed$/,
+		);
 		expect(onError).toHaveBeenCalledWith(failure);
 	});
 });
