@@ -32,7 +32,6 @@
 		"zod": "catalog:"
 	},
 	"devDependencies": {
-		"@drillbox/config": "workspace:*",
 		"@tanstack/react-query-devtools": "^5.108.10",
 		"@tanstack/react-router-devtools": "^1.167.7",
 		"@tanstack/router-plugin": "^1.170.3",
@@ -40,7 +39,6 @@
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
 		"@vitejs/plugin-react": "^6.4.0",
-		"postcss": "^8.5.35",
 		"tailwindcss": "catalog:",
 		"typescript": "catalog:",
 		"vite": "^8.4.6"

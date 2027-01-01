@@ -28,17 +28,20 @@
 		"postinstall": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/ && varlock codegen --path ./packages/db/",
 		"auth:generate": "cd apps/server && pnpm run auth:generate",
 		"check": "biome check --write .",
-		"prepare": "husky"
-	},
-	"dependencies": {
-		"zod": "catalog:"
+		"prepare": "husky",
+		"knip": "knip",
+		"syncpack": "syncpack lint"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.12",
+		"@commitlint/cli": "^21.3.0",
+		"@commitlint/config-conventional": "^21.3.0",
 		"@drillbox/config": "workspace:*",
 		"@types/node": "catalog:",
 		"husky": "^9.1.7",
+		"knip": "^6.59.0",
 		"lint-staged": "^17.7.1",
+		"syncpack": "^15.6.0",
 		"turbo": "^2.11.17",
 		"typescript": "catalog:",
 		"varlock": "catalog:"
