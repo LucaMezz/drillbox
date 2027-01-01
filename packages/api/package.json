@@ -8,7 +8,8 @@
 	"scripts": {
 		"build": "tsc -b",
 		"check-types": "tsc -b",
-		"generate:openapi": "tsx scripts/generate-openapi.ts"
+		"generate:openapi": "tsx scripts/generate-openapi.ts",
+		"test": "vitest run"
 	},
 	"dependencies": {
 		"@drillbox/auth": "workspace:*",
@@ -20,7 +21,8 @@
 	},
 	"devDependencies": {
 		"@drillbox/config": "workspace:*",
+		"tsx": "^4.23.16",
 		"typescript": "catalog:",
-		"tsx": "^4.23.16"
+		"vitest": "^5.1.2"
 	}
 }

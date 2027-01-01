@@ -11,6 +11,9 @@
 			"dependsOn": ["^build"],
 			"outputs": ["openapi.json"]
 		},
+		"test": {
+			"dependsOn": ["^build"]
+		},
 		"lint": {
 			"dependsOn": ["^lint"]
 		},
