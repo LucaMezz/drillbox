@@ -1,8 +1,12 @@
+import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { cn } from "@drillbox/ui/lib/utils";
 import type * as React from "react";
 
 const Dialog = DialogPrimitive.Root;
+
+// Only its buttons close it. It takes the same content as a dialog.
+const AlertDialog = AlertDialogPrimitive.Root;
 
 function DialogContent({ className, ...props }: DialogPrimitive.Popup.Props) {
 	return (
@@ -56,4 +60,11 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
 	);
 }
 
-export { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle };
+export {
+	AlertDialog,
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogTitle,
+};
