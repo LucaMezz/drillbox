@@ -1,8 +1,8 @@
 import { call } from "@orpc/server";
 import { describe, expect, it } from "vitest";
-
 import type { Context } from "../context";
 import { generateApiSpec } from "../openapi";
+import { createTestServices } from "../testing/services";
 import { appRouter } from "./index";
 
 const user = {
@@ -16,7 +16,7 @@ const user = {
 };
 
 function contextFor(session: unknown) {
-	return { db: {}, session } as Context;
+	return { services: createTestServices(), session } as Context;
 }
 
 describe("healthCheck", () => {
@@ -46,7 +46,17 @@ describe("privateData", () => {
 describe("OpenAPI spec", () => {
 	it("describes each response body", async () => {
 		const spec = await generateApiSpec("http://localhost");
-		for (const path of ["/healthCheck", "/privateData"]) {
+		for (const path of [
+			"/healthCheck",
+			"/privateData",
+			"/instance/config",
+			"/preferences/get",
+			"/preferences/update",
+			"/accessKeys/list",
+			"/accessKeys/create",
+			"/accessKeys/revoke",
+			"/assistant/chat",
+		]) {
 			const item = spec.paths?.[path as keyof typeof spec.paths];
 			expect(JSON.stringify(item)).toContain('"schema"');
 		}

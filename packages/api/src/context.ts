@@ -1,7 +1,16 @@
 import type { Session } from "@drillbox/auth";
-import type { Database } from "@drillbox/db";
+import type { AccessKeyService } from "@drillbox/core/access-keys";
+import type { Assistant } from "@drillbox/core/assistant";
+import type { PublicInstanceConfig } from "@drillbox/core/config";
+import type { PreferencesService } from "@drillbox/core/preferences";
 
 export type Context = {
 	session: Session | null;
-	db: Database;
+	services: {
+		instance: PublicInstanceConfig;
+		preferences: PreferencesService;
+		accessKeys: AccessKeyService;
+		/** Null when the instance has no assistant configured. */
+		assistant: Assistant | null;
+	};
 };

@@ -2,6 +2,10 @@ import type { RouterClient } from "@orpc/server";
 import { z } from "zod";
 
 import { protectedProcedure, publicProcedure } from "../index";
+import { accessKeysRouter } from "./access-keys";
+import { assistantRouter } from "./assistant";
+import { instanceRouter } from "./instance";
+import { preferencesRouter } from "./preferences";
 
 // Output schemas are the public contract: they appear in the API reference and in
 // the OpenAPI diff on pull requests. Fields not listed here are not sent.
@@ -27,6 +31,10 @@ export const appRouter = {
 				user: context.session.user,
 			};
 		}),
+	instance: instanceRouter,
+	preferences: preferencesRouter,
+	accessKeys: accessKeysRouter,
+	assistant: assistantRouter,
 };
 export type AppRouter = typeof appRouter;
 export type AppRouterClient = RouterClient<typeof appRouter>;
