@@ -17,6 +17,7 @@ export const session = {
 /** Stands in for the Better Auth client: `vi.mock("@/lib/auth-client", () => import(...))`. */
 export const authClient = {
 	useSession: vi.fn(() => ({ data: session, isPending: false })),
+	getSession: ok(session),
 	signIn: { email: ok(), social: ok() },
 	signUp: { email: ok({ token: "token-1" }) },
 	signOut: ok(),
