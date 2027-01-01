@@ -7,6 +7,10 @@
 			"inputs": ["$TURBO_DEFAULT$", ".env*"],
 			"outputs": ["dist/**", "src/routeTree.gen.ts"]
 		},
+		"generate:openapi": {
+			"dependsOn": ["^build"],
+			"outputs": ["openapi.json"]
+		},
 		"lint": {
 			"dependsOn": ["^lint"]
 		},
