@@ -22,13 +22,13 @@
 
 ## Stack
 
-| Area | Tools |
-| --- | --- |
-| Web | React, TanStack Router, Tailwind CSS, shadcn/ui, Vite |
-| API | Express, oRPC with OpenAPI, Better Auth |
-| Data | PostgreSQL, Drizzle ORM |
-| Docs | Astro Starlight, with an API reference generated from the OpenAPI spec |
-| Tooling | pnpm, Turborepo, Biome, Vitest, Playwright, Varlock |
+| Area    | Tools                                                                  |
+| ------- | ---------------------------------------------------------------------- |
+| Web     | React, TanStack Router, Tailwind CSS, shadcn/ui, Vite                  |
+| API     | Express, oRPC with OpenAPI, Better Auth                                |
+| Data    | PostgreSQL, Drizzle ORM                                                |
+| Docs    | Astro Starlight, with an API reference generated from the OpenAPI spec |
+| Tooling | pnpm, Turborepo, Biome, Vitest, Playwright, Varlock                    |
 
 The project was scaffolded with
 [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack).
@@ -80,30 +80,30 @@ The web app runs at <http://localhost:3001> and the API at <http://localhost:300
 
 ## Scripts
 
-| Command | What it does |
-| --- | --- |
-| `pnpm dev` | Start all apps in development mode |
-| `pnpm dev:web`, `pnpm dev:server` | Start one app |
-| `pnpm build` | Build all apps |
-| `pnpm check` | Format and lint with Biome, applying fixes |
-| `pnpm check-types` | Type check the workspace |
-| `pnpm db:push` | Push the schema to the database |
-| `pnpm db:generate` | Generate SQL migrations |
-| `pnpm db:migrate` | Run migrations |
-| `pnpm db:studio` | Open Drizzle Studio |
-| `pnpm auth:generate` | Regenerate the auth schema after changing Better Auth options |
-| `pnpm knip` | Find unused files, exports and dependencies |
-| `pnpm syncpack` | Check dependency versions match |
-| `pnpm depcruise` | Check dependency boundaries |
-| `pnpm license-check` | Check dependency licenses |
+| Command                           | What it does                                                  |
+| --------------------------------- | ------------------------------------------------------------- |
+| `pnpm dev`                        | Start all apps in development mode                            |
+| `pnpm dev:web`, `pnpm dev:server` | Start one app                                                 |
+| `pnpm build`                      | Build all apps                                                |
+| `pnpm check`                      | Format and lint with Biome, applying fixes                    |
+| `pnpm check-types`                | Type check the workspace                                      |
+| `pnpm db:push`                    | Push the schema to the database                               |
+| `pnpm db:generate`                | Generate SQL migrations                                       |
+| `pnpm db:migrate`                 | Run migrations                                                |
+| `pnpm db:studio`                  | Open Drizzle Studio                                           |
+| `pnpm auth:generate`              | Regenerate the auth schema after changing Better Auth options |
+| `pnpm knip`                       | Find unused files, exports and dependencies                   |
+| `pnpm syncpack`                   | Check dependency versions match                               |
+| `pnpm depcruise`                  | Check dependency boundaries                                   |
+| `pnpm license-check`              | Check dependency licenses                                     |
 
 ## Testing
 
-| Level | Command | Needs |
-| --- | --- | --- |
-| Unit | `pnpm test` | Nothing |
-| Integration | `pnpm test:integration` | PostgreSQL |
-| End-to-end | `pnpm test:e2e` | PostgreSQL and Playwright's Chromium |
+| Level       | Command                 | Needs                                |
+| ----------- | ----------------------- | ------------------------------------ |
+| Unit        | `pnpm test`             | Nothing                              |
+| Integration | `pnpm test:integration` | PostgreSQL                           |
+| End-to-end  | `pnpm test:e2e`         | PostgreSQL and Playwright's Chromium |
 
 Integration and end-to-end tests use the `drillbox_test` database on `localhost:5432`. Set
 `TEST_DATABASE_URL` to use another one. Install the browser once with
@@ -140,12 +140,12 @@ Run the shadcn CLI from `apps/web` for blocks only the web app uses.
 
 Docker Compose builds and runs the web app, the server and PostgreSQL:
 
-| Command | What it does |
-| --- | --- |
-| `pnpm docker:build` | Build the images |
-| `pnpm docker:up` | Build and start the stack |
-| `pnpm docker:logs` | Follow the logs |
-| `pnpm docker:down` | Stop the stack |
+| Command             | What it does              |
+| ------------------- | ------------------------- |
+| `pnpm docker:build` | Build the images          |
+| `pnpm docker:up`    | Build and start the stack |
+| `pnpm docker:logs`  | Follow the logs           |
+| `pnpm docker:down`  | Stop the stack            |
 
 Variables come from each app's `.env` file and are overridden in `docker-compose.yml` for container
 networking. Public web variables are baked into the web build.
