@@ -1,6 +1,7 @@
 {
 	"$schema": "https://unpkg.com/knip@6/schema.json",
 	"ignore": [".agents/**"],
+	"ignoreDependencies": ["@swc/core"],
 	"ignoreExportsUsedInFile": true,
 	"ignoreIssues": {
 		"apps/web/src/routes/**": ["exports"],

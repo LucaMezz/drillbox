@@ -1,0 +1,35 @@
+docs:
+  - changed-files:
+      - any-glob-to-any-file: apps/docs/**
+
+server:
+  - changed-files:
+      - any-glob-to-any-file: apps/server/**
+
+web:
+  - changed-files:
+      - any-glob-to-any-file: apps/web/**
+
+api:
+  - changed-files:
+      - any-glob-to-any-file: packages/api/**
+
+auth:
+  - changed-files:
+      - any-glob-to-any-file: packages/auth/**
+
+config:
+  - changed-files:
+      - any-glob-to-any-file: packages/config/**
+
+db:
+  - changed-files:
+      - any-glob-to-any-file: packages/db/**
+
+ui:
+  - changed-files:
+      - any-glob-to-any-file: packages/ui/**
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file: .github/**
