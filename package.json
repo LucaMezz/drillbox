@@ -36,7 +36,8 @@
 		"license-check": "node scripts/check-licenses.mjs",
 		"test": "vitest run --project unit",
 		"test:coverage": "vitest run --project unit --coverage",
-		"test:integration": "vitest run --project integration"
+		"test:integration": "vitest run --project integration",
+		"test:e2e": "pnpm --filter web test:e2e"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.12",
