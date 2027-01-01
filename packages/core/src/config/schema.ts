@@ -82,7 +82,7 @@ export const instanceConfigSchema = z
 				admin: z
 					.strictObject({
 						name: text.default("Admin"),
-						email: z.email(),
+						email: z.email().toLowerCase(),
 						password: secret,
 					})
 					.optional(),

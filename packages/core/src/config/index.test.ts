@@ -178,6 +178,19 @@ describe("parseInstanceConfig", () => {
 		);
 	});
 
+	it("rejects a domain list without domains instead of allowing any", () => {
+		expect(errorOf({}, { DRILLBOX_ALLOWED_EMAIL_DOMAINS: " , " })).toMatch(
+			/auth\.signUp\.allowedEmailDomains.*DRILLBOX_ALLOWED_EMAIL_DOMAINS/,
+		);
+	});
+
+	it("lower-cases the admin email", () => {
+		const admin = { email: "Ada@Example.com", password: "long enough" };
+		expect(parse({ auth: { admin } }).auth.admin?.email).toBe(
+			"ada@example.com",
+		);
+	});
+
 	it("rejects unknown keys and files that are not a mapping", () => {
 		expect(errorOf({ auth: { pasword: {} } })).toContain("pasword");
 		expect(errorOf(["auth"])).toContain("mapping");
@@ -255,6 +268,41 @@ describe("parseInstanceConfig", () => {
 				parse(file, { DRILLBOX_SSO_ID: "authelia", DRILLBOX_SSO_NAME: "Home" })
 					.auth.sso,
 			).toMatchObject([{ ...provider, name: "Home" }]);
+		});
+
+		it("applies to the only provider of the file when no id is given", () => {
+			const file = { auth: { sso: [provider] } };
+			expect(
+				parse(file, { DRILLBOX_SSO_SIGNUP: "false", DRILLBOX_SSO_NAME: "Home" })
+					.auth.sso,
+			).toMatchObject([{ ...provider, name: "Home", signUp: false }]);
+		});
+
+		it("needs an id when the file has several providers", () => {
+			const file = {
+				auth: { sso: [provider, { ...provider, id: "other" }] },
+			};
+			const message = errorOf(file, { DRILLBOX_SSO_SIGNUP: "false" });
+			expect(message).toContain("DRILLBOX_SSO_SIGNUP");
+			expect(message).toContain("DRILLBOX_SSO_ID");
+		});
+
+		it("adds no provider when the file borrows the issuer", () => {
+			const borrowing = {
+				...provider,
+				issuer: variable("DRILLBOX_SSO_ISSUER"),
+				clientId: variable("DRILLBOX_SSO_CLIENT_ID"),
+				clientSecret: variable("DRILLBOX_SSO_CLIENT_SECRET"),
+				signUp: false,
+			};
+			const expected = { ...provider, signUp: false };
+			expect(parse({ auth: { sso: [borrowing] } }, env).auth.sso).toMatchObject(
+				[expected],
+			);
+			const other = { ...provider, id: "other", issuer: "https://other.test" };
+			expect(
+				parse({ auth: { sso: [borrowing, other] } }, env).auth.sso,
+			).toMatchObject([expected, other]);
 		});
 
 		it("lets a file provider borrow the variables", () => {

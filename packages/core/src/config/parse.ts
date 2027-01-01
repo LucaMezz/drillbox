@@ -48,7 +48,8 @@ export function parseInstanceConfig({
 	file?: unknown;
 	env: Env;
 }): InstanceConfig {
-	const raw = expand(file ?? {}, env, []);
+	const borrowed = new Set<string>();
+	const raw = expand(file ?? {}, env, [], borrowed);
 	if (!isMapping(raw)) {
 		throw new ConfigError("The configuration file must be a mapping of keys");
 	}
@@ -58,7 +59,7 @@ export function parseInstanceConfig({
 		setPath(raw, path.split("."), settingOf(path, env[variable]));
 		sources.set(path, variable);
 	}
-	addSsoProvider(raw, env, sources);
+	applySsoVariables(raw, env, sources, borrowed);
 
 	const result = instanceConfigSchema.safeParse(raw);
 	if (result.success) return result.data;
@@ -70,8 +71,16 @@ export function parseInstanceConfig({
 	throw new ConfigError(`Invalid configuration:\n${problems.join("\n")}`);
 }
 
-/** Replaces `${VAR}` in strings, and drops keys left empty in the YAML. */
-function expand(value: unknown, env: Env, path: (string | number)[]): unknown {
+/**
+ * Replaces `${VAR}` in strings, adding each name to `borrowed`, and drops keys
+ * left empty in the YAML.
+ */
+function expand(
+	value: unknown,
+	env: Env,
+	path: (string | number)[],
+	borrowed: Set<string>,
+): unknown {
 	if (typeof value === "string") {
 		return value.replace(/\$\{(\w+)\}/g, (_match, name: string) => {
 			const replacement = env[name];
@@ -80,17 +89,23 @@ function expand(value: unknown, env: Env, path: (string | number)[]): unknown {
 					`Invalid configuration:\n- ${path.join(".")}: the environment variable ${name} is not set`,
 				);
 			}
+			borrowed.add(name);
 			return replacement;
 		});
 	}
 	if (Array.isArray(value)) {
-		return value.map((item, index) => expand(item, env, [...path, index]));
+		return value.map((item, index) =>
+			expand(item, env, [...path, index], borrowed),
+		);
 	}
 	if (isMapping(value)) {
 		return Object.fromEntries(
 			Object.entries(value)
 				.filter(([, item]) => item !== null)
-				.map(([key, item]) => [key, expand(item, env, [...path, key])]),
+				.map(([key, item]) => [
+					key,
+					expand(item, env, [...path, key], borrowed),
+				]),
 		);
 	}
 	return value;
@@ -98,7 +113,14 @@ function expand(value: unknown, env: Env, path: (string | number)[]): unknown {
 
 function settingOf(path: string, text: string): unknown {
 	if (path !== "auth.signUp.allowedEmailDomains") return text;
-	return text.split(",").filter((domain) => domain.trim() !== "");
+	const domains = text.split(",").filter((domain) => domain.trim() !== "");
+	if (domains.length === 0) {
+		// An empty list would mean any domain.
+		throw new ConfigError(
+			`Invalid configuration:\n- ${path} (from ${variables[path]}): no domain given`,
+		);
+	}
+	return domains;
 }
 
 /** Leaves a parent of the wrong type alone, for the schema to report. */
@@ -114,29 +136,50 @@ function setPath(target: Mapping, path: string[], value: unknown) {
 	if (isMapping(child)) setPath(child, rest, value);
 }
 
-/** The variables describe one provider: a new one, or changes to one in the file. */
-function addSsoProvider(raw: Mapping, env: Env, sources: Map<string, string>) {
-	const given = Object.entries(ssoVariables).filter(
+/**
+ * The variables describe one provider: the one named by `DRILLBOX_SSO_ID`, else
+ * the only one in the file, else a new one.
+ */
+function applySsoVariables(
+	raw: Mapping,
+	env: Env,
+	sources: Map<string, string>,
+	borrowed: Set<string>,
+) {
+	const id = env.DRILLBOX_SSO_ID;
+	const set = Object.entries(ssoVariables).filter(
 		([, variable]) => env[variable],
 	);
-	if (given.length === 0) return;
+	if (set.length === 0) return;
 	raw.auth ??= {};
 	if (!isMapping(raw.auth)) return;
 	raw.auth.sso ??= [];
 	const providers = raw.auth.sso;
 	if (!Array.isArray(providers)) return;
 
-	// Without an id or issuer, the file may only be using them as `${VAR}`.
-	const identified = env.DRILLBOX_SSO_ID || env.DRILLBOX_SSO_ISSUER;
-	if (!identified && providers.length > 0) return;
+	// Without an id, a variable the file uses as `${VAR}` already has its place.
+	const given =
+		id || providers.length === 0
+			? set
+			: set.filter(([, variable]) => !borrowed.has(variable));
+	if (given.length === 0) return;
+	if (!id && providers.length > 1) {
+		const names = given.map(([, variable]) => variable).join(", ");
+		throw new ConfigError(
+			`Invalid configuration:\n- auth.sso: set DRILLBOX_SSO_ID to say which provider ${names} applies to`,
+		);
+	}
 
-	const id = env.DRILLBOX_SSO_ID || "sso";
-	const existing = providers.findIndex(
-		(provider) => isMapping(provider) && provider.id === id,
-	);
+	const existing = id
+		? providers.findIndex(
+				(provider) => isMapping(provider) && provider.id === id,
+			)
+		: providers.length - 1;
 	const index = existing === -1 ? providers.length : existing;
+	const base = existing === -1 ? { id: "sso", name: "SSO" } : providers[index];
+	if (!isMapping(base)) return;
 	providers[index] = {
-		...(existing === -1 ? { id, name: "SSO" } : providers[existing]),
+		...base,
 		...Object.fromEntries(given.map(([key, variable]) => [key, env[variable]])),
 	};
 	for (const [key, variable] of given) {
