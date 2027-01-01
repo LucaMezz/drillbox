@@ -1,0 +1,11 @@
+# Renovate handles version updates. Dependabot only opens security fixes, which
+# `open-pull-requests-limit: 0` does not restrict.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: build(deps)
