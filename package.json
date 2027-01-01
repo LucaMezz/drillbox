@@ -34,7 +34,8 @@
 		"syncpack": "syncpack lint",
 		"depcruise": "node scripts/check-dependencies.mjs",
 		"license-check": "node scripts/check-licenses.mjs",
-		"test": "turbo run test"
+		"test": "vitest run --project unit",
+		"test:coverage": "vitest run --project unit --coverage"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.12",
@@ -43,6 +44,7 @@
 		"@drillbox/config": "workspace:*",
 		"@swc/core": "^1.16.32",
 		"@types/node": "catalog:",
+		"@vitest/coverage-v8": "^5.1.2",
 		"dependency-cruiser": "^18.9.1",
 		"husky": "^9.1.7",
 		"knip": "^6.59.0",
@@ -50,7 +52,8 @@
 		"syncpack": "^15.6.0",
 		"turbo": "^2.11.17",
 		"typescript": "catalog:",
-		"varlock": "catalog:"
+		"varlock": "catalog:",
+		"vitest": "^5.1.2"
 	},
 	"lint-staged": {
 		"*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx,json,jsonc}": [

@@ -19,6 +19,7 @@
 	},
 	"devDependencies": {
 		"@drillbox/config": "workspace:*",
-		"typescript": "catalog:"
+		"typescript": "catalog:",
+		"vitest": "^5.1.2"
 	}
 }

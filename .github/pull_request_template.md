@@ -9,4 +9,5 @@
 ## Checklist
 
 - [ ] The title follows [Conventional Commits](https://www.conventionalcommits.org/); it becomes the squash commit message
+- [ ] Tests were written first and cover the change
 - [ ] One self-contained change, around 100 changed lines where possible

@@ -8,8 +8,7 @@
 	"scripts": {
 		"build": "tsc -b",
 		"check-types": "tsc -b",
-		"generate:openapi": "tsx scripts/generate-openapi.ts",
-		"test": "vitest run"
+		"generate:openapi": "tsx scripts/generate-openapi.ts"
 	},
 	"dependencies": {
 		"@drillbox/auth": "workspace:*",
