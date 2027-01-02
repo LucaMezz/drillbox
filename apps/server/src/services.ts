@@ -51,9 +51,10 @@ export function createServices({
 		new DrizzlePreferencesRepository(db),
 	);
 	const accessKeys = new AccessKeyService(new DrizzleAccessKeyRepository(db));
+	const users = new DrizzleUserDirectory(db);
 	const tools = new ToolRegistry(
 		accountTools({
-			users: new DrizzleUserDirectory(db),
+			users,
 			preferences,
 			accessKeys,
 		}),
@@ -71,7 +72,7 @@ export function createServices({
 				)
 			: null,
 	};
-	return { config, db, auth, api, webOrigin, trustedOrigins };
+	return { config, db, users, auth, api, webOrigin, trustedOrigins };
 }
 
 export type Services = ReturnType<typeof createServices>;

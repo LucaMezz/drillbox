@@ -60,7 +60,7 @@ export function canCreateAccount(
 			: auth.signUp.enabled &&
 				auth.sso.some(({ id, signUp }) => id === ssoProviderId && signUp) &&
 				(emailVerified || auth.signUp.allowedEmailDomains.length === 0);
-	return methodAllowed && emailAllowed(auth, email);
+	return methodAllowed && isEmailDomainAllowed({ auth }, email);
 }
 
 /** Whether a linked account still lets its owner sign in. */
@@ -90,7 +90,11 @@ function passwordSignUpAllowed({ password, signUp }: InstanceConfig["auth"]) {
 	return signUp.enabled && password.enabled && password.signUp;
 }
 
-function emailAllowed({ signUp }: InstanceConfig["auth"], email: string) {
+/** Whether accounts may have this address, by the domain list alone. */
+export function isEmailDomainAllowed(
+	{ auth: { signUp } }: Pick<InstanceConfig, "auth">,
+	email: string,
+): boolean {
 	if (signUp.allowedEmailDomains.length === 0) return true;
 	const at = email.lastIndexOf("@");
 	return (

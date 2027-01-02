@@ -2,6 +2,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import {
 	canCreateAccount,
 	type InstanceConfig,
+	isEmailDomainAllowed,
 	isUsableSignInMethod,
 	publicInstanceConfig,
 } from "@drillbox/core/config";
@@ -88,22 +89,38 @@ export function createAuth({
 			// Runs for every way to create an account, whatever the endpoint.
 			validateUserInfo: ({ user, source }) => {
 				if (source.action !== "create-user") return;
-				const allowed = canCreateAccount(config, {
+				const newAccount = {
 					email: user.email ?? "",
 					emailVerified: user.emailVerified,
 					ssoProviderId: source.oauth?.providerId,
-				});
-				if (allowed) return;
+				};
+				if (canCreateAccount(config, newAccount)) return;
+				if (canCreateAccount(config, { ...newAccount, emailVerified: true })) {
+					return {
+						error: "provider_email_not_verified",
+						errorDescription: "The provider does not report a verified email",
+					};
+				}
 				return {
 					error: "signup_not_allowed",
 					errorDescription: "This instance does not allow this new account",
 				};
 			},
 		},
-		// Better Auth counts every linked account, even one that no longer works.
 		hooks: {
 			before: createAuthMiddleware(async (ctx) => {
+				if (
+					ctx.path === "/change-email" &&
+					!isEmailDomainAllowed(config, String(ctx.body?.newEmail))
+				) {
+					throw new APIError("BAD_REQUEST", {
+						code: "EMAIL_DOMAIN_NOT_ALLOWED",
+						message:
+							"This server does not accept email addresses in that domain",
+					});
+				}
 				if (ctx.path !== "/unlink-account") return;
+				// Better Auth counts every linked account, even one that no longer works.
 				const session = await getSessionFromCtx(ctx);
 				if (!session) return;
 				const accounts = await ctx.context.internalAdapter.findAccounts(

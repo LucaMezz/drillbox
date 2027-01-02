@@ -4,6 +4,7 @@ import { ConfigError } from "../errors";
 import {
 	canCreateAccount,
 	configWarnings,
+	isEmailDomainAllowed,
 	isUsableSignInMethod,
 	parseInstanceConfig,
 	publicInstanceConfig,
@@ -420,6 +421,16 @@ describe("canCreateAccount", () => {
 		);
 		const open = parse({ auth: { sso: [provider] } });
 		expect(canCreateAccount(open, { ...sso, emailVerified: false })).toBe(true);
+	});
+});
+
+describe("isEmailDomainAllowed", () => {
+	it("allows any domain without a list, and only listed ones with it", () => {
+		const signUp = { allowedEmailDomains: ["example.com"] };
+		expect(isEmailDomainAllowed(parse({}), "ada@other.test")).toBe(true);
+		const listed = parse({ auth: { signUp } });
+		expect(isEmailDomainAllowed(listed, "ada@Example.com")).toBe(true);
+		expect(isEmailDomainAllowed(listed, "ada@other.test")).toBe(false);
 	});
 });
 

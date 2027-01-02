@@ -90,9 +90,12 @@ describe("sign-up switches", () => {
 		expect((await server.client().signUp(newEmail())).status).toBe(400);
 
 		const client = server.client();
-		const location = await client.signInWithSso(provider, profile());
+		const location = await client.signInWithSso(
+			provider,
+			profile({ email_verified: false }),
+		);
 
-		expect(location).toContain("/failed?error=");
+		expect(location).toContain("/failed?error=signup_not_allowed");
 		expect(await client.user()).toBeNull();
 	});
 
@@ -118,10 +121,11 @@ describe("sign-up switches", () => {
 		);
 		expect(await insider.user()).not.toBeNull();
 		const unverified = server.client();
-		await unverified.signInWithSso(
+		const location = await unverified.signInWithSso(
 			provider,
 			profile({ email: newEmail("corp.test"), email_verified: false }),
 		);
+		expect(location).toContain("error=provider_email_not_verified");
 		expect(await unverified.user()).toBeNull();
 	});
 
@@ -166,12 +170,19 @@ describe("SSO", () => {
 			name: "Admin",
 		});
 
+		const unverified = profile({
+			email: admin.email,
+			sub: "impostor",
+			email_verified: false,
+		});
 		const impostor = server.client();
-		await impostor.signInWithSso(
-			provider,
-			profile({ email: admin.email, sub: "impostor", email_verified: false }),
-		);
+		await impostor.signInWithSso(provider, unverified);
 		expect(await impostor.user()).toBeNull();
+		const signedIn = server.client();
+		await signedIn.signIn(admin.email);
+		expect(await signedIn.linkSso(provider, unverified)).toContain(
+			"error=unable_to_link_account",
+		);
 
 		const owner = server.client();
 		await owner.signInWithSso(provider, profile({ email: admin.email }));
@@ -347,6 +358,30 @@ describe("email", () => {
 		expect(await client.user()).toMatchObject({ email: after });
 	});
 
+	it("auth.signUp.allowedEmailDomains applies to a new email", async () => {
+		const server = await start({
+			auth: { signUp: { allowedEmailDomains: ["corp.test"] } },
+			smtp,
+		});
+		const client = server.client();
+		await client.signUp(newEmail("corp.test"));
+		const outside = newEmail();
+		const inside = newEmail("corp.test");
+
+		const refused = await client.post("/api/auth/change-email", {
+			newEmail: outside,
+		});
+		expect(refused.status).toBe(400);
+		expect(await refused.json()).toMatchObject({
+			code: "EMAIL_DOMAIN_NOT_ALLOWED",
+		});
+		expect(server.mailsTo(outside)).toEqual([]);
+
+		await client.post("/api/auth/change-email", { newEmail: inside });
+		await client.open(server.linkMailedTo(inside));
+		expect(await client.user()).toMatchObject({ email: inside });
+	});
+
 	it("without smtp, refuses password reset and email change", async () => {
 		const server = await start();
 		const client = server.client();
@@ -409,9 +444,9 @@ describe("auth.admin", () => {
 			auth: { admin, signUp: { enabled: false } },
 		});
 
-		expect(await ensureAdmin(server.services, admin)).toBe(true);
+		expect(await ensureAdmin(server.services, admin)).toBe("created");
 		const changed = { ...admin, password: "changed-in-config" };
-		expect(await ensureAdmin(server.services, changed)).toBe(false);
+		expect(await ensureAdmin(server.services, changed)).toBe("present");
 
 		const client = server.client();
 		expect((await client.signIn(admin.email)).status).toBe(200);
@@ -419,6 +454,20 @@ describe("auth.admin", () => {
 			name: "Root",
 			emailVerified: true,
 		});
+	});
+
+	it("is reported when someone else may hold its email", async () => {
+		const server = await start({ auth: { sso: [provider.config()] } });
+		const unverified = newEmail();
+		await server.client().signUp(unverified);
+		const withoutPassword = profile();
+		await server.client().signInWithSso(provider, withoutPassword);
+
+		for (const email of [unverified, withoutPassword.email]) {
+			expect(
+				await ensureAdmin(server.services, { name: "Root", email, password }),
+			).toBe("taken");
+		}
 	});
 });
 
