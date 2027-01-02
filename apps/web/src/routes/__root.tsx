@@ -52,7 +52,11 @@ function RootComponent() {
 				<Outlet />
 				<Toaster richColors />
 			</ThemeProvider>
-			<TanStackRouterDevtools position="bottom-left" />
+			<TanStackRouterDevtools
+				position="bottom-right"
+				// Above the query devtools button, and clear of the app's own controls.
+				toggleButtonProps={{ style: { marginBottom: "4rem" } }}
+			/>
 			<ReactQueryDevtools position="bottom" buttonPosition="bottom-right" />
 		</>
 	);

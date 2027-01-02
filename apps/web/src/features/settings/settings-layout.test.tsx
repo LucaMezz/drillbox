@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { authClient } from "@/testing/auth-client";
 import { instanceConfig, renderApp } from "@/testing/render";
@@ -11,7 +11,18 @@ import { SettingsLayout } from "./settings-layout";
 vi.mock("@/lib/auth-client", () => import("@/testing/auth-client"));
 vi.mock("@tanstack/react-router", () => import("@/testing/router"));
 
+function setWidth(width: number) {
+	vi.stubGlobal("innerWidth", width);
+	vi.stubGlobal("matchMedia", () => ({
+		addEventListener: () => {},
+		removeEventListener: () => {},
+	}));
+}
+
+beforeEach(() => setWidth(1280));
+
 afterEach(() => {
+	vi.unstubAllGlobals();
 	cleanup();
 	vi.clearAllMocks();
 });
@@ -60,15 +71,17 @@ describe("SettingsLayout", () => {
 		expect(queryClient.getMutationCache().getAll()).toEqual([]);
 	});
 
-	it("opens the menu on a small screen", async () => {
+	it("keeps the links behind a button on a small screen", async () => {
+		setWidth(375);
 		const { user } = renderApp(
 			<SettingsLayout config={instanceConfig()}>page</SettingsLayout>,
 		);
-		const menu = screen.getByRole("button", { name: "Menu" });
+		expect(screen.queryByRole("link", { name: "Security" })).toBeNull();
 
-		expect(menu.getAttribute("aria-expanded")).toBe("false");
-		await user.click(menu);
+		await user.click(screen.getByRole("button", { name: "Toggle Sidebar" }));
+		const menu = await screen.findByRole("dialog");
+		await user.click(within(menu).getByRole("link", { name: "Security" }));
 
-		expect(menu.getAttribute("aria-expanded")).toBe("true");
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	});
 });
