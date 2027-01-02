@@ -14,6 +14,8 @@ const messages: Record<string, string> = {
 	INVALID_PASSWORD: "That password is incorrect.",
 	INVALID_TOKEN: "This link has expired.",
 	INVALID_TWO_FACTOR_COOKIE: "This sign-in has expired. Sign in again.",
+	NO_SIGN_IN_METHOD_LEFT:
+		"You could not sign in without this one. Add another way to sign in first.",
 	SESSION_EXPIRED: "Sign out and in again, then retry.",
 	SESSION_NOT_FRESH: "Sign out and in again, then retry.",
 	USER_ALREADY_EXISTS: "An account with this email already exists.",

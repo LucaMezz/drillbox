@@ -18,6 +18,21 @@ export const accessKey = {
 	expiresAt: null,
 };
 
+export const tools = [
+	{
+		name: "get_profile",
+		description: "Get the name and email of the signed-in user.",
+		access: "read",
+		permission: "allow",
+	},
+	{
+		name: "update_preferences",
+		description: "Change the user's preferences.",
+		access: "write",
+		permission: "confirm",
+	},
+];
+
 /** The API, without a server: `vi.mock("@/utils/orpc", () => import(...))`. */
 export const api = {
 	privateData: vi.fn().mockResolvedValue({ message: "This is private" }),
@@ -25,6 +40,7 @@ export const api = {
 		get: vi.fn().mockResolvedValue(preferences),
 		update: vi.fn().mockResolvedValue(preferences),
 	},
+	assistant: { tools: vi.fn().mockResolvedValue(tools) },
 	accessKeys: {
 		list: vi.fn().mockResolvedValue([]),
 		create: vi

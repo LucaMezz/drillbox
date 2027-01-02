@@ -1,4 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
+
+import { QueryView } from "@/components/query-view";
 import type { InstanceConfig } from "@/lib/instance";
+import { orpc } from "@/utils/orpc";
 
 import { SelectRow, SwitchRow } from "./preference-rows";
 import { PreferencesForm } from "./preferences-form";
@@ -16,24 +20,14 @@ const permissions = [
 	{ value: "off", label: "Off" },
 ] as const;
 
-// The tools and defaults of `packages/core/src/tools`: reading is allowed,
-// changing something asks first.
-const tools = [
-	{ name: "get_profile", label: "Read your profile", initial: "allow" },
-	{ name: "get_preferences", label: "Read your preferences", initial: "allow" },
-	{
-		name: "update_preferences",
-		label: "Change your preferences",
-		initial: "confirm",
-	},
-	{
-		name: "list_access_keys",
-		label: "List your access keys",
-		initial: "allow",
-	},
-] as const;
+/** "get_profile" as "Get profile". */
+function toolLabel(name: string) {
+	const words = name.replaceAll("_", " ");
+	return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 export function AssistantSettings({ config }: { config: InstanceConfig }) {
+	const tools = useQuery(orpc.assistant.tools.queryOptions());
 	return (
 		<SettingsPage title="Assistant">
 			<PreferencesForm>
@@ -64,17 +58,23 @@ export function AssistantSettings({ config }: { config: InstanceConfig }) {
 									: "What the assistant may do."
 							}
 						>
-							{tools.map(({ name, label, initial }) => (
-								<SelectRow
-									key={name}
-									label={label}
-									value={assistant.tools[name] ?? initial}
-									options={permissions}
-									onChange={(permission) =>
-										update({ assistant: { tools: { [name]: permission } } })
-									}
-								/>
-							))}
+							<QueryView query={tools}>
+								{(list) =>
+									list.map(({ name, description, permission }) => (
+										<SelectRow
+											key={name}
+											label={toolLabel(name)}
+											description={description}
+											// The preferences already hold a change that is being saved.
+											value={assistant.tools[name] ?? permission}
+											options={permissions}
+											onChange={(chosen) =>
+												update({ assistant: { tools: { [name]: chosen } } })
+											}
+										/>
+									))
+								}
+							</QueryView>
 						</SettingsCard>
 					</>
 				)}

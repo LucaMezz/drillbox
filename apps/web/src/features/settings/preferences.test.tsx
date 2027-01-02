@@ -84,14 +84,13 @@ describe("AssistantSettings", () => {
 		);
 	});
 
-	it("shows the default permissions and saves a change to one tool", async () => {
+	it("shows the tools of the server and saves a change to one tool", async () => {
 		const { user } = renderApp(<AssistantSettings config={instanceConfig()} />);
 
-		const read =
-			await screen.findByLabelText<HTMLSelectElement>("Read your profile");
-		const write = screen.getByLabelText<HTMLSelectElement>(
-			"Change your preferences",
-		);
+		const read = await screen.findByLabelText<HTMLSelectElement>("Get profile");
+		const write =
+			screen.getByLabelText<HTMLSelectElement>("Update preferences");
+		expect(screen.getByText("Change the user's preferences.")).toBeDefined();
 		expect(read.value).toBe("allow");
 		expect(write.value).toBe("confirm");
 
@@ -109,13 +108,13 @@ describe("AssistantSettings", () => {
 			...preferences,
 			assistant: {
 				...preferences.assistant,
-				tools: { list_access_keys: "off" },
+				tools: { update_preferences: "off" },
 			},
 		});
 		renderApp(<AssistantSettings config={instanceConfig()} />);
 
 		expect(
-			(await screen.findByLabelText<HTMLSelectElement>("List your access keys"))
+			(await screen.findByLabelText<HTMLSelectElement>("Update preferences"))
 				.value,
 		).toBe("off");
 	});
@@ -125,7 +124,16 @@ describe("AssistantSettings", () => {
 			<AssistantSettings config={instanceConfig({ assistant: false })} />,
 		);
 
-		expect(await screen.findByLabelText("Read your profile")).toBeDefined();
+		expect(await screen.findByLabelText("Get profile")).toBeDefined();
 		expect(screen.queryByRole("switch", { name: "Assistant" })).toBeNull();
+	});
+
+	it("offers to try again when the tools cannot be loaded", async () => {
+		api.assistant.tools.mockRejectedValueOnce(new Error("offline"));
+		const { user } = renderApp(<AssistantSettings config={instanceConfig()} />);
+
+		await user.click(await screen.findByRole("button", { name: "Try again" }));
+
+		expect(await screen.findByLabelText("Get profile")).toBeDefined();
 	});
 });

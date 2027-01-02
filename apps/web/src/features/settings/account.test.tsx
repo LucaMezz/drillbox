@@ -129,6 +129,21 @@ describe("sign-in methods", () => {
 		});
 	});
 
+	it("explains why the server refused to unlink", async () => {
+		authClient.unlinkAccount.mockResolvedValueOnce(
+			failure("NO_SIGN_IN_METHOD_LEFT", 400),
+		);
+		const { user } = render([password, authentik], config);
+
+		await user.click(await button("Unlink Authentik"));
+		const dialog = await inDialog();
+		await user.click(dialog.getByRole("button", { name: "Unlink" }));
+
+		expect((await dialog.findByRole("alert")).textContent).toBe(
+			"You could not sign in without this one. Add another way to sign in first.",
+		);
+	});
+
 	it("keeps the only way to sign in", async () => {
 		render([authentik], config);
 
