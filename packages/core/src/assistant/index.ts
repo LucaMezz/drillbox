@@ -23,10 +23,11 @@ export const chatMessageSchema = z.discriminatedUnion("role", [
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
 
 export interface Assistant {
-	/** `approved` holds the ids of pending tool calls the user agreed to. */
+	/** `approved` and `declined` hold the ids of pending tool calls the user answered. */
 	chat(input: {
 		userId: string;
 		messages: ChatMessage[];
 		approved: string[];
+		declined?: string[];
 	}): Promise<{ messages: ChatMessage[]; pending: ToolCall[] }>;
 }

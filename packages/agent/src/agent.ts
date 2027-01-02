@@ -24,6 +24,37 @@ const hintStyles: Record<Preferences["assistant"]["hints"], string> = {
 	full: "When the user is stuck, you may explain the complete solution.",
 };
 
+// Keep this true: it is all the model knows about drillbox before it looks anything up.
+const about = [
+	"You are the assistant in drillbox, a self-hosted coding practice app.",
+	"So far it has accounts, preferences, access keys, connected apps and you. There are no coding challenges yet.",
+	"For how to set up, configure or use drillbox, look it up with search_docs. If you cannot find it, say so rather than guess.",
+	"You know nothing about the user's profile, preferences or access keys until you call get_profile, get_preferences or list_access_keys: call the tool every time they are asked about, even if it was asked before.",
+	"The chat draws a card from what the tool returns, so after calling it do not list the values again. Reply with one short sentence, or with the one value they asked about.",
+	"Keep answers short, and avoid tables: the chat is narrow.",
+].join(" ");
+
+const alreadyShown =
+	"(The user now sees this as a card. Do not list or restate it. Reply with one short sentence, or only the one value they asked about.)";
+
+// Models copy an example more closely than they follow a rule: this one fetches, then leaves the
+// card to speak. It is about the profile, which is rarely asked for, so that it is not mistaken for
+// something already shown, and it holds no values that could be passed off as the user's own.
+const cardExample: ChatMessage[] = [
+	{ role: "user", content: "Show me my profile." },
+	{
+		role: "assistant",
+		content: "",
+		toolCalls: [{ id: "example", name: "get_profile", input: {} }],
+	},
+	{
+		role: "tool",
+		toolCallId: "example",
+		content: `{"note":"values left out of this example"}\n\n${alreadyShown}`,
+	},
+	{ role: "assistant", content: "There it is. Anything else?" },
+];
+
 const declined = JSON.stringify({
 	error: "The user did not approve this call",
 });
@@ -60,11 +91,16 @@ export class Agent implements Assistant {
 	}
 
 	/** Returns the whole conversation: send it back, with `approved`, to answer pending calls. */
-	async chat({ userId, messages, approved }: Parameters<Assistant["chat"]>[0]) {
+	async chat({
+		userId,
+		messages,
+		approved,
+		declined: cancelled = [],
+	}: Parameters<Assistant["chat"]>[0]) {
 		const deadline = AbortSignal.timeout(this.timeLimitInMs);
 		const { assistant } = await this.preferences.get(userId);
 		const permissions = assistant.tools;
-		const system = `You are the assistant in drillbox, a coding practice app. ${hintStyles[assistant.hints]}`;
+		const system = `${about} ${hintStyles[assistant.hints]}`;
 
 		const { transcript, open } = closeAbandonedCalls(messages);
 		// Approvals count for these calls only, never for ones the model makes below.
@@ -73,6 +109,7 @@ export class Agent implements Assistant {
 			userId,
 			permissions,
 			new Set(approved),
+			new Set(cancelled),
 		);
 		transcript.push(...waiting.results);
 		if (waiting.pending.length > 0) {
@@ -83,7 +120,7 @@ export class Agent implements Assistant {
 			const reply = await this.llm
 				.complete({
 					system,
-					messages: [...transcript],
+					messages: this.forModel(transcript, permissions),
 					tools: this.registry.list({ permissions }),
 					signal: deadline,
 				})
@@ -114,15 +151,54 @@ export class Agent implements Assistant {
 	}
 
 	/** Runs what may run now, one at a time, and returns the rest as pending. */
+	/** Models follow a note beside the data far better than one in the system prompt. */
+	private forModel(
+		transcript: ChatMessage[],
+		permissions: Permissions,
+	): ChatMessage[] {
+		const offered = this.registry.list({ permissions });
+		const example = offered.some(({ name }) => name === "get_profile")
+			? cardExample
+			: [];
+		const shown = new Set(
+			this.registry
+				.list()
+				.filter((tool) => tool.shownInChat)
+				.map((tool) => tool.name),
+		);
+		const drawn = new Set(
+			transcript.flatMap((message) =>
+				message.role === "assistant"
+					? (message.toolCalls ?? [])
+							.filter(({ name }) => shown.has(name))
+							.map(({ id }) => id)
+					: [],
+			),
+		);
+		const noted = transcript.map((message) =>
+			message.role === "tool" &&
+			drawn.has(message.toolCallId) &&
+			!message.content.startsWith('{"error"')
+				? { ...message, content: `${message.content}\n\n${alreadyShown}` }
+				: message,
+		);
+		return [...example, ...noted];
+	}
+
 	private async runCalls(
 		calls: ToolCall[],
 		userId: string,
 		permissions: Permissions,
 		approved = new Set<string>(),
+		cancelled = new Set<string>(),
 	) {
 		const results: ChatMessage[] = [];
 		const pending: ToolCall[] = [];
 		for (const call of calls) {
+			if (cancelled.has(call.id)) {
+				results.push({ role: "tool", toolCallId: call.id, content: declined });
+				continue;
+			}
 			if (!approved.has(call.id) && this.needsApproval(call, permissions)) {
 				pending.push(call);
 				continue;

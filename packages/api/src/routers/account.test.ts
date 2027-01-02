@@ -166,7 +166,11 @@ describe("assistant.chat", () => {
 	it("passes the conversation on for the current user", async () => {
 		services = createTestServices({ assistant: { chat } });
 		expect(await call(appRouter.assistant.chat, input, as(ada))).toEqual(reply);
-		expect(chat).toHaveBeenCalledWith({ userId: ada, ...input });
+		expect(chat).toHaveBeenCalledWith({
+			userId: ada,
+			...input,
+			declined: [],
+		});
 	});
 });
 

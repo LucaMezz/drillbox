@@ -8,7 +8,7 @@ import {
 } from "@drillbox/core/config";
 import type { Mailer } from "@drillbox/core/mail";
 import { PreferencesService } from "@drillbox/core/preferences";
-import { accountTools, ToolRegistry } from "@drillbox/core/tools";
+import { accountTools, docsTools, ToolRegistry } from "@drillbox/core/tools";
 import { createDb } from "@drillbox/db";
 import { DrizzleAccessKeyRepository } from "@drillbox/db/repositories/access-keys";
 import { DrizzleConnectedAppRepository } from "@drillbox/db/repositories/connected-apps";
@@ -17,6 +17,7 @@ import { DrizzleUserDirectory } from "@drillbox/db/repositories/users";
 
 import { BetterAuthAccessKeys } from "./access-keys";
 import { BetterAuthConnectedApps } from "./connected-apps";
+import { docsPages } from "./docs";
 
 export type ServicesOptions = {
 	config: InstanceConfig;
@@ -68,13 +69,10 @@ export function createServices({
 			)
 		: null;
 	const users = new DrizzleUserDirectory(db);
-	const tools = new ToolRegistry(
-		accountTools({
-			users,
-			preferences,
-			accessKeys,
-		}),
-	);
+	const tools = new ToolRegistry([
+		...accountTools({ users, preferences, accessKeys }),
+		...docsTools(docsPages()),
+	]);
 	const api: ApiContext["services"] = {
 		instance: publicInstanceConfig(config, webOrigin),
 		preferences,

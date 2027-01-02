@@ -12,6 +12,8 @@ export interface Tool {
 	/** What the tool works on, and whether it changes it. */
 	resource: Resource;
 	access: Access;
+	/** The chat draws the result itself, so the model need not repeat it. */
+	shownInChat?: boolean;
 	inputSchema: z.ZodObject;
 	/** Receives input already parsed by `inputSchema`: call it through the registry. */
 	run(input: unknown, ctx: ToolContext): Promise<unknown>;

@@ -48,6 +48,7 @@ describe("ConnectedAppsSettings", () => {
 				profile: ["read"],
 				preferences: ["read", "write"],
 				accessKeys: ["read"],
+				docs: ["read"],
 			},
 			expiresInDays: 30,
 		});
@@ -99,6 +100,7 @@ describe("ConnectedAppsSettings", () => {
 				profile: ["read"],
 				preferences: ["read"],
 				accessKeys: ["read"],
+				docs: ["read"],
 			},
 			expiresInDays: undefined,
 		});

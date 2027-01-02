@@ -20,6 +20,7 @@ import { ArrowLeftIcon, LogOutIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Logo } from "@/components/logo";
+import { AskButton } from "@/features/assistant/ask-button";
 import { useSignOut } from "@/features/auth/use-sign-out";
 import type { InstanceConfig } from "@/lib/instance";
 
@@ -39,6 +40,9 @@ export function SettingsLayout({
 				<header className="flex h-14 items-center gap-2 border-b px-4">
 					<SidebarTrigger />
 					<span className="text-sm font-medium">Settings</span>
+					<div className="ml-auto">
+						<AskButton />
+					</div>
 				</header>
 				<div className="mx-auto flex w-full max-w-160 flex-col gap-4 p-4 md:p-10">
 					{children}

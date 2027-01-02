@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { useTheme } from "@/components/theme-provider";
 
@@ -8,8 +8,13 @@ import { usePreferences } from "./use-preferences";
 export function ThemeSync() {
 	const theme = usePreferences().data?.theme;
 	const { setTheme } = useTheme();
+	const applied = useRef<string>(undefined);
 	useEffect(() => {
-		if (theme) setTheme(theme);
+		// Only a new choice: `setTheme` changes with every theme, including one that
+		// another tab chose, and answering that one with ours would never end.
+		if (!theme || theme === applied.current) return;
+		applied.current = theme;
+		setTheme(theme);
 	}, [theme, setTheme]);
 	return null;
 }

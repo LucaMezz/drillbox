@@ -8,6 +8,7 @@ export const permissionChoices = [
 	{ id: "preferences:read", label: "Read preferences" },
 	{ id: "preferences:write", label: "Change preferences" },
 	{ id: "accessKeys:read", label: "List access keys" },
+	{ id: "docs:read", label: "Read documentation" },
 ];
 
 export function permissionsFor(

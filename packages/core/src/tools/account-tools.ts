@@ -40,6 +40,7 @@ export function accountTools({
 			resource: "profile",
 			description: "Get the name and email of the signed-in user.",
 			access: "read",
+			shownInChat: true,
 			inputSchema: z.object({}),
 			async run(_input, { userId }) {
 				const user = await users.find(userId);
@@ -52,6 +53,7 @@ export function accountTools({
 			resource: "preferences",
 			description: "Get the user's theme, editor and assistant preferences.",
 			access: "read",
+			shownInChat: true,
 			inputSchema: z.object({}),
 			run: (_input, { userId }) => preferences.get(userId),
 		},
@@ -60,6 +62,7 @@ export function accountTools({
 			resource: "preferences",
 			description: "Change the user's theme, editor or assistant preferences.",
 			access: "write",
+			shownInChat: true,
 			inputSchema: updatePreferencesInput,
 			run: (input, { userId }) =>
 				preferences.update(userId, input as PreferencesPatch),
@@ -70,6 +73,7 @@ export function accountTools({
 			description:
 				"List the user's access keys: names, permissions and dates, never the keys themselves.",
 			access: "read",
+			shownInChat: true,
 			inputSchema: z.object({}),
 			run: (_input, { userId }) => accessKeys.list(userId),
 		},

@@ -52,12 +52,15 @@ function RootComponent() {
 				<Outlet />
 				<Toaster richColors />
 			</ThemeProvider>
+			{/* In the middle of the bottom edge: the corners hold the sidebar's
+			    controls and the chat's. */}
 			<TanStackRouterDevtools
-				position="bottom-right"
-				// Above the query devtools button, and clear of the app's own controls.
-				toggleButtonProps={{ style: { marginBottom: "4rem" } }}
+				position="bottom-left"
+				toggleButtonProps={{ style: { left: "calc(50% - 9rem)" } }}
 			/>
-			<ReactQueryDevtools position="bottom" buttonPosition="bottom-right" />
+			<div className="fixed bottom-2 left-1/2 z-50">
+				<ReactQueryDevtools position="bottom" buttonPosition="relative" />
+			</div>
 		</>
 	);
 }

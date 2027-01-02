@@ -8,6 +8,7 @@ export const accessKeyResources = {
 	profile: ["read"],
 	preferences: ["read", "write"],
 	accessKeys: ["read"],
+	docs: ["read"],
 } as const satisfies Record<string, readonly Access[]>;
 export type Resource = keyof typeof accessKeyResources;
 
@@ -25,6 +26,7 @@ export const keyPermissionsSchema = z.strictObject({
 	profile: actionsOn(accessKeyResources.profile),
 	preferences: actionsOn(accessKeyResources.preferences),
 	accessKeys: actionsOn(accessKeyResources.accessKeys),
+	docs: actionsOn(accessKeyResources.docs),
 });
 export type KeyPermissions = z.infer<typeof keyPermissionsSchema>;
 

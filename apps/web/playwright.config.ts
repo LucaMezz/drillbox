@@ -13,6 +13,7 @@ export default defineConfig({
 	projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 	// Never reuses a running server: that one would be on the development database.
 	webServer: [
+		{ command: "node e2e/fake-model.mjs", url: "http://localhost:3102" },
 		{
 			command: "pnpm --filter server dev",
 			url: "http://localhost:3000",
@@ -22,6 +23,8 @@ export default defineConfig({
 				// token signing keys in it are encrypted with it.
 				BETTER_AUTH_SECRET: "integration-test-secret-not-used-anywhere",
 				BETTER_AUTH_URL: "http://localhost:3000",
+				ASSISTANT_BASE_URL: "http://localhost:3102/v1",
+				ASSISTANT_MODEL: "fake",
 				CORS_ORIGIN: "http://localhost:3101",
 				DATABASE_URL: databaseUrl,
 				// So that the test can register itself as an app.

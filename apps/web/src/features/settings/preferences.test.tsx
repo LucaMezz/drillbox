@@ -103,6 +103,12 @@ describe("AssistantSettings", () => {
 		);
 	});
 
+	it("does not claim to limit connected apps, which have their own keys", async () => {
+		renderApp(<AssistantSettings config={instanceConfig({ mcp: true })} />);
+
+		expect(await screen.findByText("What the assistant may do.")).toBeDefined();
+	});
+
 	it("shows permissions the user has set", async () => {
 		api.preferences.get.mockResolvedValueOnce({
 			...preferences,

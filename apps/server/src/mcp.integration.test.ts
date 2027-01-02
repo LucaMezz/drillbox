@@ -15,6 +15,7 @@ const read = {
 	profile: ["read"],
 	preferences: ["read"],
 	accessKeys: ["read"],
+	docs: ["read"],
 };
 const readAndWrite = { ...read, preferences: ["read", "write"] };
 
@@ -67,9 +68,15 @@ describe("/mcp", () => {
 			"get_profile",
 			"get_preferences",
 			"list_access_keys",
+			"search_docs",
 		]);
 		const profile = await client.callTool({ name: "get_profile" });
 		expect(JSON.stringify(profile.content)).toContain(email);
+		const docs = await client.callTool({
+			name: "search_docs",
+			arguments: { query: "single sign-on" },
+		});
+		expect(JSON.stringify(docs.content)).toContain("Single sign-on");
 		await client.close();
 	});
 

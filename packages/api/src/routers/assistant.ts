@@ -13,6 +13,7 @@ export const assistantRouter = {
 			z.object({
 				messages: z.array(chatMessageSchema).min(1),
 				approved: z.array(z.string()),
+				declined: z.array(z.string()).default([]),
 			}),
 		)
 		.output(

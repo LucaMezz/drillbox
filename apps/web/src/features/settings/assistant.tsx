@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { QueryView } from "@/components/query-view";
 import type { InstanceConfig } from "@/lib/instance";
+import { toolLabel } from "@/lib/tool-label";
 import { orpc } from "@/utils/orpc";
 
 import { SelectRow, SwitchRow } from "./preference-rows";
@@ -19,12 +20,6 @@ const permissions = [
 	{ value: "confirm", label: "Ask first" },
 	{ value: "off", label: "Off" },
 ] as const;
-
-/** "get_profile" as "Get profile". */
-function toolLabel(name: string) {
-	const words = name.replaceAll("_", " ");
-	return words.charAt(0).toUpperCase() + words.slice(1);
-}
 
 export function AssistantSettings({ config }: { config: InstanceConfig }) {
 	const tools = useQuery(orpc.assistant.tools.queryOptions());
@@ -52,11 +47,7 @@ export function AssistantSettings({ config }: { config: InstanceConfig }) {
 						)}
 						<SettingsCard
 							title="Tools"
-							description={
-								config.mcp
-									? "What the assistant may do. Tools that are off are hidden from connected apps too."
-									: "What the assistant may do."
-							}
+							description="What the assistant may do."
 						>
 							<QueryView query={tools}>
 								{(list) =>

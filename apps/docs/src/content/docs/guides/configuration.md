@@ -127,4 +127,4 @@ Changing `BETTER_AUTH_SECRET` also means emptying the `jwks` table, whose keys a
 
 `ASSISTANT_BASE_URL`, `ASSISTANT_MODEL` and, where needed, `ASSISTANT_API_KEY` point at any
 OpenAI-compatible endpoint, such as Ollama. Each person chooses which tools it may use, and whether
-it asks first. The chat is available through the API only for now.
+it asks first. The assistant can search these pages to answer questions about drillbox.

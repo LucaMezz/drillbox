@@ -26,6 +26,15 @@ const tools: Tool[] = [
 		run: read,
 	},
 	{
+		name: "show",
+		description: "Show.",
+		resource: "profile",
+		access: "read",
+		shownInChat: true,
+		inputSchema: z.object({}),
+		run: read,
+	},
+	{
 		name: "save",
 		description: "Save.",
 		resource: "preferences",
@@ -58,16 +67,25 @@ const hello: ChatMessage = { role: "user", content: "Hi" };
 function setUp(
 	replies: Reply[],
 	limits: { maxSteps?: number; timeLimitInMs?: number } = {},
+	more: Tool[] = [],
 ) {
 	const complete = vi.fn<LlmProvider["complete"]>(
 		async () => replies.shift() ?? say("done"),
 	);
-	const agent = new Agent({ complete }, new ToolRegistry(tools), preferences, {
-		...limits,
-		onError,
-	});
-	const chat = (messages: ChatMessage[] = [hello], approved: string[] = []) =>
-		agent.chat({ userId: "ada", messages, approved });
+	const agent = new Agent(
+		{ complete },
+		new ToolRegistry([...tools, ...more]),
+		preferences,
+		{
+			...limits,
+			onError,
+		},
+	);
+	const chat = (
+		messages: ChatMessage[] = [hello],
+		approved: string[] = [],
+		declined: string[] = [],
+	) => agent.chat({ userId: "ada", messages, approved, declined });
 	return { chat, complete };
 }
 
@@ -77,6 +95,69 @@ const results = (messages: ChatMessage[]) =>
 			? [[message.toolCallId, JSON.parse(message.content)]]
 			: [],
 	);
+
+describe("a result the chat draws as a card", () => {
+	const show: ToolCall = { id: "c3", name: "show", input: {} };
+	const given = (complete: ReturnType<typeof setUp>["complete"]) =>
+		complete.mock.calls[1]?.[0].messages.at(-1)?.content;
+
+	it("reaches the model with a note not to repeat it", async () => {
+		const { chat, complete } = setUp([ask(show), say("Ok")]);
+
+		const { messages } = await chat();
+
+		expect(given(complete)).toMatch(/owner.*Do not list/s);
+		expect(results(messages)).toEqual([["c3", { owner: "ada" }]]);
+	});
+
+	it("has no note when it is not drawn", async () => {
+		const { chat, complete } = setUp([ask(look), say("Ok")]);
+
+		await chat();
+
+		expect(given(complete)).toBe('{"owner":"ada"}');
+	});
+});
+
+describe("the example of answering with a card", () => {
+	const getProfile: Tool = {
+		name: "get_profile",
+		description: "Profile.",
+		resource: "profile",
+		access: "read",
+		shownInChat: true,
+		inputSchema: z.object({}),
+		run: read,
+	};
+
+	it("goes to the model ahead of the chat, and not into the transcript", async () => {
+		const { chat, complete } = setUp([say("Hello")], {}, [getProfile]);
+
+		const { messages } = await chat();
+
+		const sent = complete.mock.calls[0]?.[0].messages ?? [];
+		expect(sent.map(({ role }) => role)).toEqual([
+			"user",
+			"assistant",
+			"tool",
+			"assistant",
+			"user",
+		]);
+		expect(sent.at(-1)).toEqual(hello);
+		expect(messages).toEqual([hello, { role: "assistant", content: "Hello" }]);
+	});
+
+	it("is left out when the user has turned the tool off", async () => {
+		await preferences.update("ada", {
+			assistant: { tools: { get_profile: "off" } },
+		});
+		const { chat, complete } = setUp([say("Hello")], {}, [getProfile]);
+
+		await chat();
+
+		expect(complete.mock.calls[0]?.[0].messages).toEqual([hello]);
+	});
+});
 
 describe("the loop", () => {
 	it("returns the conversation with the reply", async () => {
@@ -271,6 +352,7 @@ describe("refusals", () => {
 
 		expect(complete.mock.calls[0]?.[0].tools.map((tool) => tool.name)).toEqual([
 			"look",
+			"show",
 		]);
 		expect(write).not.toHaveBeenCalled();
 		expect(pending).toEqual([]);
@@ -303,6 +385,29 @@ describe("refusals", () => {
 });
 
 describe("the system prompt", () => {
+	it("says what drillbox is and to look things up in its documentation", async () => {
+		const { chat, complete } = setUp([say("Ok")]);
+
+		await chat();
+
+		const system = complete.mock.calls[0]?.[0].system;
+		expect(system).toMatch("self-hosted");
+		expect(system).toMatch("no coding challenges yet");
+		expect(system).toMatch("search_docs");
+	});
+
+	it("has the model fetch what it tells, and not repeat the card", async () => {
+		const { chat, complete } = setUp([say("Ok")]);
+
+		await chat();
+
+		const system = complete.mock.calls[0]?.[0].system;
+		expect(system).toMatch("call the tool every time");
+		expect(system).toMatch("do not list");
+		// A model given the words to say says them, and skips the tool.
+		expect(system).not.toMatch("shown above");
+	});
+
 	it.each([
 		["nudge", /one short nudge/],
 		["guided", /step by step/],
@@ -314,5 +419,32 @@ describe("the system prompt", () => {
 		await chat();
 
 		expect(complete.mock.calls[0]?.[0].system).toMatch(expected);
+	});
+});
+
+describe("a call the user cancels", () => {
+	it("is not run and is not asked about again", async () => {
+		const { chat } = setUp([ask(save), say("Left as it was")]);
+		const first = await chat();
+
+		const second = await chat(first.messages, [], [save.id]);
+
+		expect(write).not.toHaveBeenCalled();
+		expect(second.pending).toEqual([]);
+		expect(results(second.messages)).toEqual([
+			[save.id, { error: "The user did not approve this call" }],
+		]);
+		expect(second.messages.at(-1)).toMatchObject({
+			content: "Left as it was",
+		});
+	});
+
+	it("wins over an approval of the same call", async () => {
+		const { chat } = setUp([ask(save), say("Ok")]);
+		const first = await chat();
+
+		await chat(first.messages, [save.id], [save.id]);
+
+		expect(write).not.toHaveBeenCalled();
 	});
 });

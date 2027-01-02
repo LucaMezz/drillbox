@@ -7,7 +7,13 @@ import {
 } from "../errors";
 import { type Preferences, PreferencesService } from "../preferences";
 import { memoryAccessKeys } from "../testing";
-import { accountTools, permissionFor, type Tool, ToolRegistry } from "./index";
+import {
+	accountTools,
+	docsTools,
+	permissionFor,
+	type Tool,
+	ToolRegistry,
+} from "./index";
 
 const ctx = { userId: "user-1" };
 
@@ -146,5 +152,29 @@ describe("accountTools", () => {
 		});
 		const keys = await tools.run("list_access_keys", {}, ctx);
 		expect(keys).toEqual(await accessKeys.list("user-1"));
+	});
+});
+
+describe("search_docs", () => {
+	const tools = new ToolRegistry(
+		docsTools({
+			pages: async () => [{ title: "Mail", body: "Set SMTP_URL." }],
+		}),
+	);
+
+	it("only reads, and needs the docs permission", () => {
+		expect(tools.list().map(({ name, access }) => [name, access])).toEqual([
+			["search_docs", "read"],
+		]);
+		expect(tools.list({ allows: (resource) => resource !== "docs" })).toEqual(
+			[],
+		);
+	});
+
+	it("returns what the documentation says", async () => {
+		expect(await tools.run("search_docs", { query: "smtp" }, ctx)).toEqual({
+			results: [{ page: "Mail", heading: null, text: "Set SMTP_URL." }],
+			sections: [],
+		});
 	});
 });
