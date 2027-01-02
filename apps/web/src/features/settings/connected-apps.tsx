@@ -181,11 +181,12 @@ function CreateKeyDialog({ onClose }: { onClose: () => void }) {
 	});
 
 	return (
-		// A click outside must not lose the key, which is shown once.
+		// The key is shown once, so neither a click outside nor closing the dialog
+		// while the server makes it may lose it.
 		<Dialog
 			open
 			disablePointerDismissal
-			onOpenChange={(next) => !next && onClose()}
+			onOpenChange={(next) => !next && !create.isPending && onClose()}
 		>
 			<DialogContent>
 				{create.data ? (
@@ -239,7 +240,12 @@ function CreateKeyDialog({ onClose }: { onClose: () => void }) {
 								)}
 							</form.Field>
 							<DialogFooter>
-								<Button type="button" variant="outline" onClick={onClose}>
+								<Button
+									type="button"
+									variant="outline"
+									disabled={create.isPending}
+									onClick={onClose}
+								>
 									Cancel
 								</Button>
 								<Button type="submit" disabled={create.isPending}>

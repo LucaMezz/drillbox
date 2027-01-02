@@ -57,6 +57,29 @@ describe("ConnectedAppsSettings", () => {
 		expect(screen.queryByDisplayValue("dbx_secret-token")).toBeNull();
 	});
 
+	it("stays open while the key is made, so that its token is not lost", async () => {
+		let finish = (_created: unknown) => {};
+		api.accessKeys.create.mockReturnValueOnce(
+			new Promise((resolve) => {
+				finish = resolve;
+			}),
+		);
+		const { user } = renderApp(<ConnectedAppsSettings />);
+		await user.click(await button("Create access key"));
+		const dialog = within(await screen.findByRole("dialog"));
+		await user.type(dialog.getByLabelText("Name"), "Laptop");
+		await user.click(dialog.getByRole("button", { name: "Create key" }));
+
+		const cancel = dialog.getByRole<HTMLButtonElement>("button", {
+			name: "Cancel",
+		});
+		await waitFor(() => expect(cancel.disabled).toBe(true));
+		await user.keyboard("{Escape}");
+		finish({ key: accessKey, token: "dbx_secret-token" });
+
+		expect(await screen.findByDisplayValue("dbx_secret-token")).toBeDefined();
+	});
+
 	it("can create a key that never expires", async () => {
 		const { user } = renderApp(<ConnectedAppsSettings />);
 
