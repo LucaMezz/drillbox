@@ -82,6 +82,8 @@ test("creates an access key that works until it is revoked", async ({
 		.getByRole("alertdialog")
 		.getByRole("button", { name: "Revoke" })
 		.click();
+	// The open dialog hides the page behind it from role queries.
+	await expect(page.getByRole("alertdialog")).toBeHidden();
 	await expect(
 		page.getByRole("button", { name: "Revoke Laptop" }),
 	).toBeHidden();
