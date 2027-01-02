@@ -1,0 +1,287 @@
+import type { ChatMessage, ToolCall } from "@drillbox/core/assistant";
+import {
+	type Preferences,
+	type PreferencesPatch,
+	PreferencesService,
+} from "@drillbox/core/preferences";
+import { type Tool, ToolRegistry } from "@drillbox/core/tools";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+
+import { Agent, type LlmProvider } from "./index";
+
+type Reply = Awaited<ReturnType<LlmProvider["complete"]>>;
+
+const read = vi.fn(async (_input: unknown, ctx: { userId: string }) => ({
+	owner: ctx.userId,
+}));
+const write = vi.fn(async (_input: unknown) => ({ saved: true }));
+const tools: Tool[] = [
+	{
+		name: "look",
+		description: "Look.",
+		access: "read",
+		inputSchema: z.object({}),
+		run: read,
+	},
+	{
+		name: "save",
+		description: "Save.",
+		access: "write",
+		inputSchema: z.object({ value: z.string() }),
+		run: write,
+	},
+];
+
+let preferences: PreferencesService;
+const onError = vi.fn();
+
+beforeEach(() => {
+	vi.clearAllMocks();
+	const saved = new Map<string, Preferences>();
+	preferences = new PreferencesService({
+		find: async (userId) => saved.get(userId) ?? null,
+		save: async (userId, value) => {
+			saved.set(userId, value);
+		},
+	});
+});
+
+const say = (content: string): Reply => ({ content, toolCalls: [] });
+const ask = (...toolCalls: ToolCall[]): Reply => ({ content: "", toolCalls });
+const look: ToolCall = { id: "c1", name: "look", input: {} };
+const save: ToolCall = { id: "c2", name: "save", input: { value: "x" } };
+const hello: ChatMessage = { role: "user", content: "Hi" };
+
+function setUp(replies: Reply[], maxSteps?: number) {
+	const complete = vi.fn<LlmProvider["complete"]>(
+		async () => replies.shift() ?? say("done"),
+	);
+	const agent = new Agent(
+		{ complete },
+		new ToolRegistry(tools),
+		preferences,
+		maxSteps,
+		onError,
+	);
+	const chat = (messages: ChatMessage[] = [hello], approved: string[] = []) =>
+		agent.chat({ userId: "ada", messages, approved });
+	return { chat, complete };
+}
+
+const results = (messages: ChatMessage[]) =>
+	messages.flatMap((message) =>
+		message.role === "tool"
+			? [[message.toolCallId, JSON.parse(message.content)]]
+			: [],
+	);
+
+describe("the loop", () => {
+	it("returns the conversation with the reply", async () => {
+		const { chat } = setUp([say("Hello")]);
+
+		expect(await chat()).toEqual({
+			messages: [hello, { role: "assistant", content: "Hello" }],
+			pending: [],
+		});
+	});
+
+	it("runs an allowed tool and gives the model its result", async () => {
+		const { chat, complete } = setUp([ask(look), say("You are ada")]);
+
+		const { messages, pending } = await chat();
+
+		expect(pending).toEqual([]);
+		expect(results(messages)).toEqual([["c1", { owner: "ada" }]]);
+		expect(complete).toHaveBeenCalledTimes(2);
+		expect(complete.mock.calls[1]?.[0].messages.at(-1)?.role).toBe("tool");
+		expect(messages.at(-1)).toEqual({
+			role: "assistant",
+			content: "You are ada",
+		});
+	});
+
+	it("stops after the step limit", async () => {
+		const { chat, complete } = setUp(
+			Array.from({ length: 20 }, () => ask(look)),
+			3,
+		);
+
+		const { messages } = await chat();
+
+		expect(complete).toHaveBeenCalledTimes(3);
+		expect(messages.at(-1)).toMatchObject({
+			role: "assistant",
+			content: expect.stringContaining("3 steps"),
+		});
+	});
+
+	it("takes 8 steps by default", async () => {
+		const { chat, complete } = setUp(
+			Array.from({ length: 20 }, () => ask(look)),
+		);
+
+		await chat();
+
+		expect(complete).toHaveBeenCalledTimes(8);
+	});
+
+	it("gives every call its own id", async () => {
+		const { chat } = setUp([ask(look, { ...look }), ask(look)]);
+
+		const { messages } = await chat();
+
+		const ids = results(messages).map(([id]) => id);
+		expect(new Set(ids).size).toBe(3);
+	});
+});
+
+describe("confirmation", () => {
+	it("returns a call as pending without running it", async () => {
+		const { chat, complete } = setUp([ask(save)]);
+
+		const { messages, pending } = await chat();
+
+		expect(pending).toEqual([save]);
+		expect(write).not.toHaveBeenCalled();
+		expect(complete).toHaveBeenCalledTimes(1);
+		expect(messages.at(-1)).toMatchObject({ toolCalls: [save] });
+	});
+
+	it("runs the allowed calls of a mixed step", async () => {
+		const { chat } = setUp([ask(look, save)]);
+
+		const { messages, pending } = await chat();
+
+		expect(read).toHaveBeenCalledOnce();
+		expect(pending).toEqual([save]);
+		expect(results(messages).map(([id]) => id)).toEqual(["c1"]);
+	});
+
+	it("runs an approved call and carries on", async () => {
+		const { chat } = setUp([ask(look, save), say("Saved")]);
+		const first = await chat();
+
+		const second = await chat(first.messages, ["c2"]);
+
+		expect(write).toHaveBeenCalledExactlyOnceWith(
+			{ value: "x" },
+			{ userId: "ada" },
+		);
+		expect(read).toHaveBeenCalledOnce();
+		expect(second.pending).toEqual([]);
+		expect(second.messages.at(-1)).toMatchObject({ content: "Saved" });
+	});
+
+	it("stays pending until approved, without asking the model", async () => {
+		const { chat, complete } = setUp([ask(save)]);
+		const first = await chat();
+
+		const second = await chat(first.messages);
+
+		expect(second).toEqual(first);
+		expect(complete).toHaveBeenCalledTimes(1);
+	});
+
+	it("declines a call that the user talked past, even if approved", async () => {
+		const { chat } = setUp([ask(save), say("Fine")]);
+		const first = await chat();
+		const next: ChatMessage = { role: "user", content: "No, wait" };
+
+		const { messages, pending } = await chat([...first.messages, next], ["c2"]);
+
+		expect(write).not.toHaveBeenCalled();
+		expect(pending).toEqual([]);
+		expect(messages.map((message) => message.role)).toEqual([
+			"user",
+			"assistant",
+			"tool",
+			"user",
+			"assistant",
+		]);
+	});
+
+	it("does not carry an approval over to a call the model makes later", async () => {
+		const { chat } = setUp([ask(save), ask({ ...save })]);
+		const first = await chat();
+
+		const second = await chat(first.messages, ["c2"]);
+
+		expect(write).toHaveBeenCalledOnce();
+		expect(second.pending).toHaveLength(1);
+		expect(second.pending[0]?.id).not.toBe("c2");
+	});
+
+	it("follows the user's permissions", async () => {
+		await preferences.update("ada", {
+			assistant: { tools: { look: "confirm", save: "allow" } },
+		});
+		const { chat } = setUp([ask(look, save)]);
+
+		const { pending } = await chat();
+
+		expect(pending).toEqual([look]);
+		expect(write).toHaveBeenCalledOnce();
+	});
+});
+
+describe("refusals", () => {
+	const off: PreferencesPatch = { assistant: { tools: { save: "off" } } };
+
+	it("neither offers nor runs a tool that is off, approved or not", async () => {
+		await preferences.update("ada", off);
+		const { chat, complete } = setUp([ask(save)]);
+
+		const { messages, pending } = await chat();
+		await chat(
+			[hello, { role: "assistant", content: "", toolCalls: [save] }],
+			["c2"],
+		);
+
+		expect(complete.mock.calls[0]?.[0].tools.map((tool) => tool.name)).toEqual([
+			"look",
+		]);
+		expect(write).not.toHaveBeenCalled();
+		expect(pending).toEqual([]);
+		expect(results(messages)[0]?.[1].error).toContain("not available");
+	});
+
+	it.each([
+		["wrong input", { value: 1 }],
+		["unparsed arguments", "{not json"],
+	])("tells the model about %s without asking the user", async (_l, input) => {
+		const { chat } = setUp([ask({ ...save, input })]);
+
+		const { messages, pending } = await chat();
+
+		expect(write).not.toHaveBeenCalled();
+		expect(pending).toEqual([]);
+		expect(results(messages)[0]?.[1]).toHaveProperty("error");
+	});
+
+	it("reports an unexpected failure without its details", async () => {
+		const failure = new Error("secret connection string");
+		read.mockRejectedValueOnce(failure);
+		const { chat } = setUp([ask(look)]);
+
+		const { messages } = await chat();
+
+		expect(results(messages)[0]?.[1]).toEqual({ error: "The tool failed" });
+		expect(onError).toHaveBeenCalledWith(failure);
+	});
+});
+
+describe("the system prompt", () => {
+	it.each([
+		["nudge", /one short nudge/],
+		["guided", /step by step/],
+		["full", /complete solution/],
+	] as const)("follows the %s hint style", async (hints, expected) => {
+		await preferences.update("ada", { assistant: { hints } });
+		const { chat, complete } = setUp([say("Hello")]);
+
+		await chat();
+
+		expect(complete.mock.calls[0]?.[0].system).toMatch(expected);
+	});
+});
