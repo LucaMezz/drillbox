@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { authClient, failure, session } from "@/testing/auth-client";
@@ -127,6 +127,10 @@ describe("two-factor", () => {
 			code: "123456",
 		});
 		expect(await view.findByText("aaaaa-bbbbb")).toBeDefined();
+		// The server replaces the session, so the list has to follow.
+		await waitFor(() =>
+			expect(authClient.listSessions).toHaveBeenCalledTimes(2),
+		);
 	});
 
 	it("shows a wrong password", async () => {
@@ -156,6 +160,10 @@ describe("two-factor", () => {
 		expect(authClient.twoFactor.disable).toHaveBeenCalledWith({
 			password: "correct-horse",
 		});
+		// The server replaces the session, so the list has to follow.
+		await waitFor(() =>
+			expect(authClient.listSessions).toHaveBeenCalledTimes(2),
+		);
 	});
 
 	it("replaces the recovery codes", async () => {

@@ -54,16 +54,21 @@ export function useStartTwoFactor() {
 }
 
 export function useConfirmTwoFactor() {
+	const refresh = useRefreshSessions();
 	return useMutation({
 		mutationFn: (code: string) =>
 			unwrap(authClient.twoFactor.verifyTotp({ code })),
+		// Turning two-factor on or off replaces this session with a new one.
+		onSuccess: refresh,
 	});
 }
 
 export function useDisableTwoFactor() {
+	const refresh = useRefreshSessions();
 	return useMutation({
 		mutationFn: (password: string) =>
 			unwrap(authClient.twoFactor.disable({ password })),
+		onSuccess: refresh,
 	});
 }
 
