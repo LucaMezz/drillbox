@@ -506,3 +506,21 @@ describe("mcpResource", () => {
 		expect(mcpResource(off, "https://drillbox.example.com")).toBeNull();
 	});
 });
+
+describe("a setting of the wrong shape", () => {
+	const id = { DRILLBOX_SSO_CLIENT_ID: "drillbox" };
+
+	it.each([
+		["auth", { auth: "on" }],
+		["auth.sso", { auth: { sso: "authelia" } }],
+		["auth.sso.0", { auth: { sso: ["authelia"] } }],
+	])("reports %s, not the variable that would go inside it", (path, file) => {
+		expect(errorOf(file, id)).toContain(`- ${path}:`);
+	});
+
+	it("leaves a parent that is not a mapping alone", () => {
+		const env = { DRILLBOX_SMTP_HOST: "mail.example.com" };
+
+		expect(errorOf({ smtp: "mail" }, env)).toContain("- smtp:");
+	});
+});

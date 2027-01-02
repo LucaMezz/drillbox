@@ -62,3 +62,13 @@ describe("OpenAPI spec", () => {
 		}
 	});
 });
+
+describe("connected apps", () => {
+	it("are refused where apps cannot sign in", async () => {
+		await expect(
+			call(appRouter.connectedApps.list, undefined, {
+				context: contextFor({ user }),
+			}),
+		).rejects.toMatchObject({ code: "FORBIDDEN" });
+	});
+});

@@ -267,3 +267,57 @@ describe("tools", () => {
 		expect(onError).toHaveBeenCalledWith(failure);
 	});
 });
+
+describe("failures and empty results", () => {
+	it("hides why the tools could not be listed", async () => {
+		const failure = new Error("select * from tools failed");
+		const client = await connect((await createKey(read)).token);
+		vi.spyOn(registry, "list").mockImplementationOnce(() => {
+			throw failure;
+		});
+
+		await expect(client.listTools()).rejects.toThrow(
+			"The tools could not be listed",
+		);
+		expect(onError).toHaveBeenCalledWith(failure);
+	});
+
+	it("answers null for a tool that returns nothing", async () => {
+		const client = await connect((await createKey(read)).token);
+		vi.spyOn(registry, "run").mockResolvedValueOnce(undefined);
+
+		expect((await call(client, "get_profile")).text).toBe("null");
+	});
+});
+
+describe("a sign-in that is not an access key", () => {
+	it.each<[string, Record<string, string>]>([
+		["no credentials", {}],
+		["a DPoP token and proof", { authorization: "DPoP abc", dpop: "proof" }],
+	])("is judged by the app tokens, given %s", async (_label, sent) => {
+		const verify = vi.fn(async (_headers: Headers) => ({
+			status: 401,
+			headers: { "www-authenticate": "Bearer resource_metadata=x" },
+		}));
+		const handler = createMcpHandler({
+			registry,
+			accessKeys,
+			appTokens: { verify },
+		});
+		const other = createServer((req, res) => void handler(req, res));
+		await new Promise<void>((resolve) => other.listen(0, "127.0.0.1", resolve));
+		const { port } = other.address() as AddressInfo;
+
+		const response = await fetch(`http://127.0.0.1:${port}/mcp`, {
+			method: "POST",
+			headers: sent,
+		});
+		other.close();
+
+		expect(response.headers.get("www-authenticate")).toBe(
+			"Bearer resource_metadata=x",
+		);
+		const headers = verify.mock.calls[0]?.[0];
+		expect(Object.fromEntries(headers ?? [])).toEqual(sent);
+	});
+});

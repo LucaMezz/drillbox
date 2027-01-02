@@ -448,3 +448,36 @@ describe("a call the user cancels", () => {
 		expect(write).not.toHaveBeenCalled();
 	});
 });
+
+describe("a conversation with plain answers in it", () => {
+	const earlier: ChatMessage[] = [
+		hello,
+		{ role: "assistant", content: "Hello" },
+		hello,
+	];
+
+	it("still runs the tools asked for next", async () => {
+		const { chat } = setUp([ask(look), say("Ok")]);
+
+		const { messages } = await chat(earlier);
+
+		expect(results(messages)).toEqual([["c1", { owner: "ada" }]]);
+	});
+
+	it("gives the model null for a tool that returns nothing", async () => {
+		const quiet: Tool = {
+			name: "quiet",
+			description: "Quiet.",
+			resource: "profile",
+			access: "read",
+			inputSchema: z.object({}),
+			run: async () => undefined,
+		};
+		const call: ToolCall = { id: "c9", name: "quiet", input: {} };
+		const { chat } = setUp([ask(call), say("Ok")], {}, [quiet]);
+
+		const { messages } = await chat();
+
+		expect(results(messages)).toEqual([["c9", null]]);
+	});
+});

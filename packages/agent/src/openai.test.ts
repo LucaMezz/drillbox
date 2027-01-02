@@ -155,3 +155,16 @@ describe("the response", () => {
 		await expect(provider.complete(empty)).rejects.toThrow("401");
 	});
 });
+
+describe("a call without an id", () => {
+	it("is passed on with an empty one, for the agent to name", async () => {
+		const { provider } = setUp({
+			content: null,
+			tool_calls: [{ function: { name: "save", arguments: "{}" } }],
+		});
+
+		const reply = await provider.complete(empty);
+
+		expect(reply.toolCalls).toEqual([{ id: "", name: "save", input: {} }]);
+	});
+});

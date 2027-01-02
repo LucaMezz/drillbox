@@ -36,6 +36,13 @@ describe("docsPages", () => {
 		expect(await source().pages()).toEqual([]);
 	});
 
+	it("does not take a file for missing docs", async () => {
+		await rm(directory, { recursive: true });
+		await writeFile(directory, "");
+
+		await expect(source().pages()).rejects.toMatchObject({ code: "ENOTDIR" });
+	});
+
 	it("finds the docs of this repository by default", async () => {
 		const titles = (await docsPages().pages()).map(({ title }) => title);
 

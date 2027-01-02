@@ -166,3 +166,17 @@ describe("tools", () => {
 		});
 	});
 });
+
+describe("who is there", () => {
+	it("finds nobody by an id no account has", async () => {
+		expect(await server.services.users.find("nobody")).toBeNull();
+	});
+
+	it("does not unlink anything without a session", async () => {
+		const response = await server.client().post("/api/auth/unlink-account", {
+			accountId: "nobody",
+		});
+
+		expect(response.status).toBe(401);
+	});
+});

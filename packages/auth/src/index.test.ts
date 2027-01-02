@@ -1,11 +1,15 @@
 import { parseInstanceConfig } from "@drillbox/core/config";
+import type { Mailer } from "@drillbox/core/mail";
 import type { Database } from "@drillbox/db";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { keyAccess } from "./access";
 
 import { createAuth } from "./index";
 
-function optionsFor(publicUrl: string, file: unknown = {}) {
+function optionsFor(publicUrl: string, file: unknown = {}, mailer?: Mailer) {
 	return createAuth({
+		mailer,
 		config: parseInstanceConfig({ file, env: {} }),
 		database: {} as Database,
 		secret: "test-secret-that-is-at-least-32-characters",
@@ -34,5 +38,60 @@ describe("createAuth", () => {
 			auth: { sessionDays: 1 },
 		});
 		expect(session.updateAge).toBeLessThan(session.expiresIn);
+	});
+});
+
+describe("what createAuth writes to the log", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it("reports a mail that could not be sent, without failing the request", async () => {
+		const failure = new Error("connection refused");
+		const error = vi.spyOn(console, "error").mockImplementation(() => {});
+		const { emailAndPassword } = optionsFor(
+			"http://localhost:3000",
+			{},
+			{ send: () => Promise.reject(failure) },
+		);
+		const user = { email: "ada@example.com" } as never;
+
+		await emailAndPassword.sendResetPassword?.({
+			user,
+			url: "http://localhost:3001/reset",
+			token: "t",
+		});
+
+		await vi.waitFor(() =>
+			expect(error).toHaveBeenCalledWith(
+				'Could not send "Reset your drillbox password"',
+				failure,
+			),
+		);
+	});
+
+	it.each([
+		["error", "error"],
+		["warn", "warn"],
+		["debug", "info"],
+	] as const)(
+		"keeps error stacks but no other details at %s",
+		(level, method) => {
+			const write = vi.spyOn(console, method).mockImplementation(() => {});
+			const { logger } = optionsFor("http://localhost:3000");
+			const withoutStack = Object.assign(new Error("no stack"), {
+				stack: undefined,
+			});
+
+			logger.log(level, "Failed", { state: "secret" }, withoutStack);
+
+			expect(write).toHaveBeenCalledWith("[Better Auth] Failed no stack");
+		},
+	);
+});
+
+describe("keyAccess", () => {
+	it("grants nothing to a key without permissions", () => {
+		expect(keyAccess(null)("profile", "read")).toBe(false);
 	});
 });

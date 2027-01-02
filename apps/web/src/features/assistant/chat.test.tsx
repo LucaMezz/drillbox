@@ -293,3 +293,25 @@ describe("a reply in Markdown", () => {
 		expect(link.getAttribute("rel")).toBe("noreferrer");
 	});
 });
+
+describe("what a tool call shows", () => {
+	it("shows the profile that was read", async () => {
+		answer([
+			calls(call("get_profile")),
+			result({ name: "Ada", email: "ada@example.com" }),
+		]);
+
+		await ask("Who am I?");
+
+		expect(await screen.findByText("Read your profile")).toBeDefined();
+		expect(screen.getByText("ada@example.com")).toBeDefined();
+	});
+
+	it("says why a call failed", async () => {
+		answer([calls(call("get_profile")), result({ error: "Not allowed" })]);
+
+		await ask("Who am I?");
+
+		expect(await screen.findByText(/failed: Not allowed/)).toBeDefined();
+	});
+});

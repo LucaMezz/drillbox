@@ -115,8 +115,8 @@ CREATE TABLE "oauth_resource" (
 	"id" text PRIMARY KEY,
 	"identifier" text NOT NULL UNIQUE,
 	"name" text NOT NULL,
-	"access_token_ttl" integer,
-	"refresh_token_ttl" integer,
+	"access_token_ttl" bigint,
+	"refresh_token_ttl" bigint,
 	"signing_algorithm" text,
 	"signing_key_id" text,
 	"allowed_scopes" text[],
@@ -125,7 +125,7 @@ CREATE TABLE "oauth_resource" (
 	"disabled" boolean DEFAULT false,
 	"created_at" timestamp with time zone,
 	"updated_at" timestamp with time zone,
-	"policy_version" integer DEFAULT 1,
+	"policy_version" bigint DEFAULT 1,
 	"metadata" jsonb
 );
 --> statement-breakpoint
