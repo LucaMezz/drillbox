@@ -73,7 +73,7 @@ You need Node.js 26 (see `.nvmrc`), pnpm 11 and Docker, or your own PostgreSQL.
    ```
 
    A database filled by `pnpm db:push` has no migration history, so the server cannot start on it.
-   Recreate it first.
+   Recreate it first, with `docker compose down --volumes`. This deletes the data in it.
 
 4. Start everything:
 
@@ -101,6 +101,9 @@ The web app runs at <http://localhost:3001> and the API at <http://localhost:300
 | `pnpm syncpack`                   | Check dependency versions match                               |
 | `pnpm depcruise`                  | Check dependency boundaries                                   |
 | `pnpm license-check`              | Check dependency licenses                                     |
+
+`pnpm auth:generate` leaves out `withTimezone: true` on the timestamps. Put it back, or the migration
+check fails.
 
 ## Testing
 
@@ -155,7 +158,13 @@ Docker Compose builds and runs the web app, the server and PostgreSQL:
 `apps/server/.env` must set `BETTER_AUTH_SECRET`. Everything else goes in a `.env` file beside
 `docker-compose.yml`. Set `DRILLBOX_PUBLIC_URL` there to the address people open, such as
 `http://192.168.1.20:3001`. It defaults to `http://localhost:3001`, and signing in from any other
-address is refused. Rebuild the web image after changing it.
+address is refused. Run `pnpm docker:up` again after changing a `.env` file. The images hold no
+settings, so the public URL can change without a new build.
+
+> [!WARNING]
+> v0.1.0 created its tables with `pnpm db:push`, without a migration history, and later servers cannot
+> start on such a database. To upgrade, recreate it with `docker compose down --volumes`, then run
+> `pnpm docker:up`. This deletes all accounts and other data.
 
 Only the web container can be reached from other machines. It passes API requests on to the server.
 PostgreSQL is published on `127.0.0.1:5432`, for development on the host.
@@ -171,6 +180,7 @@ Sign-up, password login, SSO providers, SMTP, the first admin and the assistant 
 `DRILLBOX_*`, `SMTP_*` and `ASSISTANT_*` variables, or in a YAML file, which can also hold several
 SSO providers. [`drillbox.example.yml`](drillbox.example.yml) describes every setting and its
 variable. To use a file, copy it to `drillbox.yml` and set `DRILLBOX_CONFIG_FILE=./drillbox.yml`.
+The server reads the file when it starts, so run `docker compose restart server` after editing it.
 
 For example, this allows SSO only:
 
@@ -186,6 +196,20 @@ DRILLBOX_SSO_CLIENT_SECRET=change-me
 
 Register `<public URL>/api/auth/callback/<SSO id>` as the redirect URI at the provider. The server
 stops at startup, and names the setting, if the configuration is invalid.
+
+If people already have accounts with a password, have each of them link the provider under Settings,
+Account before you turn password login off. Otherwise an account whose email was never verified cannot
+sign in any more. The server warns about accounts without a link when it starts. To let them back in,
+turn password login on again until they have linked the provider.
+
+The provider must report the email address as verified (`email_verified`) for linking and for
+`DRILLBOX_ALLOWED_EMAIL_DOMAINS`. Authentik does not by default. The
+[configuration guide](apps/docs/src/content/docs/guides/configuration.md#verified-email-addresses)
+says how to change that.
+
+The server creates the admin of `DRILLBOX_ADMIN_*` at every start if no account has that email. Remove
+those settings once you have signed in, or the admin returns after you delete the account or change its
+email.
 
 The settings people change most:
 

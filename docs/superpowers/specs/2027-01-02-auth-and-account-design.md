@@ -50,7 +50,10 @@ Rules:
 - Requiring email verification without SMTP is an error.
 - `auth.signUp.enabled: false` blocks every new account, password or SSO, except the admin.
 - The admin account is created at startup if its email has no account. It needs password login.
-- An SSO account links to an existing one only when the provider reports the email as verified.
+- An SSO account links to an existing one only when the provider reports the email as verified. At
+  sign-in, the existing account's email must be verified too, so people with unverified ones link it in
+  the settings before password login is turned off. The server warns at startup about those who did not.
+- The domain list also applies to a changed email address.
 
 SSO is generic OpenID Connect, which covers Authelia, Authentik, Keycloak, Pocket ID, Google and
 others. SSO sign-in does not ask for drillbox's second factor: that is the provider's job.
@@ -80,7 +83,8 @@ Tools cover the account only: `get_profile`, `get_preferences`, `update_preferen
 and the agent. `confirm` applies to the agent, since MCP clients ask for themselves.
 
 The agent talks to any OpenAI-compatible endpoint (including Ollama), runs at most 8 steps, and
-returns pending tool calls instead of running ones that need confirmation. It is exposed as an
+returns pending tool calls instead of running ones that need confirmation. A turn ends after 240
+seconds, before nginx gives up on it. It is exposed as an
 API procedure; the chat screen comes with the main feature design.
 
 ## Look

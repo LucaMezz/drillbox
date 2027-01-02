@@ -1,5 +1,6 @@
 # Instance configuration. Copy this to drillbox.yml, keep the parts you need, and set
-# DRILLBOX_CONFIG_FILE=./drillbox.yml in the .env file beside docker-compose.yml.
+# DRILLBOX_CONFIG_FILE=./drillbox.yml in the .env file beside docker-compose.yml. Restart the server
+# after editing it.
 #
 # Everything is optional. The values below are the defaults unless a comment says otherwise.
 # The environment variable named after a setting overrides it.
@@ -9,7 +10,8 @@
 
 auth:
   password:
-    enabled: true # DRILLBOX_PASSWORD_LOGIN. false leaves only SSO.
+    enabled: true # DRILLBOX_PASSWORD_LOGIN. false leaves only SSO. Before that, everyone
+    # must link a provider under Settings, Account, or may be unable to sign in.
     signUp: true # DRILLBOX_PASSWORD_SIGNUP
     minLength: 8 # DRILLBOX_PASSWORD_MIN_LENGTH
 
@@ -26,6 +28,8 @@ auth:
   # Any OpenID Connect provider: Authelia, Authentik, Keycloak, Pocket ID, Google and others.
   # Register <public URL>/api/auth/callback/<id> as the redirect URI. A single provider can also
   # be set with DRILLBOX_SSO_ID, _NAME, _ISSUER, _CLIENT_ID, _CLIENT_SECRET and _SIGNUP.
+  # Linking to an existing account, and allowedEmailDomains, need a provider that reports the email as
+  # verified. Authentik does not by default. See "Verified email addresses" in the configuration guide.
   # sso:
   #   - id: authentik
   #     name: Authentik
@@ -33,9 +37,10 @@ auth:
   #     clientId: drillbox
   #     clientSecret: ${AUTHENTIK_CLIENT_SECRET}
   #     scopes: [openid, profile, email]
-  #     signUp: true # false admits only people who already have an account
+  #     signUp: true # false admits only accounts linked to it, or whose email is verified here and there
 
-  # Created at startup if the email has no account, even when sign-up is off.
+  # Created at every start if the email has no account, even when sign-up is off. Remove it once you have
+  # signed in, or the admin returns after you delete the account or change its email.
   # admin:
   #   name: Admin # DRILLBOX_ADMIN_NAME
   #   email: admin@example.com # DRILLBOX_ADMIN_EMAIL
