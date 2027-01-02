@@ -1,22 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
-import { orpc } from "@/utils/orpc";
+import Header from "@/components/header";
+import { Dashboard } from "@/features/dashboard/dashboard";
+import { useSession } from "@/lib/use-session";
 
 export const Route = createFileRoute("/_auth/dashboard")({
 	component: RouteComponent,
 });
 
 function RouteComponent() {
-	const { session } = Route.useRouteContext();
-
-	const privateData = useQuery(orpc.privateData.queryOptions());
-
+	const { user } = useSession();
 	return (
-		<div>
-			<h1>Dashboard</h1>
-			<p>Welcome {session.data?.user.name}</p>
-			<p>API: {privateData.data?.message}</p>
-		</div>
+		<>
+			<Header />
+			<Dashboard name={user.name} />
+		</>
 	);
 }
