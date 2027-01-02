@@ -15,6 +15,7 @@ import { createFsDrain } from "evlog/fs";
 import express, { type RequestHandler } from "express";
 
 import { createContext } from "./context";
+import { mcpRoute } from "./mcp";
 import type { Services } from "./services";
 
 initLogger({
@@ -22,13 +23,14 @@ initLogger({
 	redact: {
 		patterns: [
 			/(?<=\/reset-password\/)[^/?#\s"]+/g,
+			/dbx_[\w-]+/g,
 			/(?<=[?&](?:token|code|state)=)[^&#\s"]+/g,
 		],
 	},
 });
 
 export function createApp(services: Services) {
-	const { auth, trustedOrigins, webOrigin } = services;
+	const { auth, config, trustedOrigins, webOrigin } = services;
 	const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 		exclude: ["/api/auth/**"],
 		maskEmail: true,
@@ -56,6 +58,8 @@ export function createApp(services: Services) {
 	);
 
 	app.all("/api/auth{/*path}", toNodeHandler(auth));
+
+	if (config.mcp.enabled) app.use(mcpRoute(services));
 
 	const rpcHandler = new RPCHandler(appRouter, {
 		interceptors: [

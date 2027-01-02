@@ -1,4 +1,7 @@
+import { scopeSchema } from "@drillbox/core/access-keys";
 import { chatMessageSchema, toolCallSchema } from "@drillbox/core/assistant";
+import { toolPermissionSchema } from "@drillbox/core/preferences";
+import { permissionFor } from "@drillbox/core/tools";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -32,5 +35,28 @@ export const assistantRouter = {
 				});
 			}
 			return assistant.chat({ userId, ...input });
+		}),
+
+	/** Connected apps obey these permissions too, so this needs no assistant. */
+	tools: protectedProcedure
+		.output(
+			z.array(
+				z.object({
+					name: z.string(),
+					description: z.string(),
+					access: scopeSchema,
+					permission: toolPermissionSchema,
+				}),
+			),
+		)
+		.handler(async ({ context }) => {
+			const { preferences, tools } = context.services;
+			const { assistant } = await preferences.get(context.session.user.id);
+			return tools.list().map((tool) => ({
+				name: tool.name,
+				description: tool.description,
+				access: tool.access,
+				permission: permissionFor(tool, assistant.tools),
+			}));
 		}),
 };

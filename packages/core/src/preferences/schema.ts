@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const toolPermissionSchema = z.enum(["allow", "confirm", "off"]);
+export const toolPermissionSchema = z.enum(["allow", "confirm", "off"]);
 export type ToolPermission = z.infer<typeof toolPermissionSchema>;
 
 const theme = z.enum(["light", "dark", "system"]);

@@ -90,7 +90,7 @@ describe("tools", () => {
 		const ada = await signedUp();
 		const user = await ada.user();
 
-		const profile = await server.services.tools.run(
+		const profile = await server.services.api.tools.run(
 			"get_profile",
 			{},
 			{ userId: String(user?.id) },

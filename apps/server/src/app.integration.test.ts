@@ -1,5 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { captureOutput } from "./testing/output";
 import { newEmail, startServer, type TestServer } from "./testing/server";
 
 const origin = "http://localhost:3001";
@@ -86,32 +87,15 @@ describe("server", () => {
 	);
 
 	it("keeps tokens out of the request log", async () => {
-		const lines: string[] = [];
-		const record = (...parts: unknown[]) => {
-			lines.push(
-				parts
-					.map((part) =>
-						typeof part === "string" ? part : JSON.stringify(part),
-					)
-					.join(" "),
+		const output = await captureOutput(async () => {
+			const client = server.client();
+			await client.request("/api/auth/reset-password/s3cret1?callbackURL=/");
+			await client.request("/api/auth/verify-email?token=s3cret2");
+			await client.request(
+				"/api/auth/callback/home?code=s3cret3&state=s3cret4",
 			);
-			return true;
-		};
-		const spies = [
-			vi.spyOn(console, "log").mockImplementation(record),
-			vi.spyOn(console, "info").mockImplementation(record),
-			vi.spyOn(console, "warn").mockImplementation(record),
-			vi.spyOn(console, "error").mockImplementation(record),
-			vi.spyOn(process.stdout, "write").mockImplementation(record),
-		];
-		const client = server.client();
-		await client.request("/api/auth/reset-password/s3cret1?callbackURL=/");
-		await client.request("/api/auth/verify-email?token=s3cret2");
-		await client.request("/api/auth/callback/home?code=s3cret3&state=s3cret4");
-		await new Promise((resolve) => setTimeout(resolve, 50));
-		for (const spy of spies) spy.mockRestore();
+		});
 
-		const output = lines.join("\n");
 		expect(output).toContain("/api/auth/reset-password/");
 		expect(output).toContain("/api/auth/callback/home");
 		expect(output).toContain("[Better Auth] Failed to parse state");

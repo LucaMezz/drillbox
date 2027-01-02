@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const scopeSchema = z.enum(["read", "write"]);
+export const scopeSchema = z.enum(["read", "write"]);
 export type Scope = z.infer<typeof scopeSchema>;
 
 export const createAccessKeySchema = z.object({

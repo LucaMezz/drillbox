@@ -123,9 +123,12 @@ export async function startServer(file: Record<string, unknown> = {}) {
 	await new Promise((resolve) => server.once("listening", resolve));
 	const { port } = server.address() as AddressInfo;
 
+	const url = `http://localhost:${port}`;
+
 	return {
 		services,
-		client: () => new Client(`http://localhost:${port}`),
+		url,
+		client: () => new Client(url),
 		/** The link in the last mail sent to this address. */
 		linkMailedTo(email: string) {
 			const mail = mails.findLast(({ to }) => to === email);

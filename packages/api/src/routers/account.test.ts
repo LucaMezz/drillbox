@@ -45,6 +45,7 @@ describe("protected procedures", () => {
 				{ messages: [{ role: "user", content: "Hi" }], approved: [] },
 				as(null),
 			),
+			call(assistant.tools, undefined, as(null)),
 		]) {
 			await expect(attempt).rejects.toMatchObject(unauthorized);
 		}
@@ -150,5 +151,39 @@ describe("assistant.chat", () => {
 		services = createTestServices({ assistant: { chat } });
 		expect(await call(appRouter.assistant.chat, input, as(ada))).toEqual(reply);
 		expect(chat).toHaveBeenCalledWith({ userId: ada, ...input });
+	});
+});
+
+describe("assistant.tools", () => {
+	const permissions = async (userId: string) => {
+		const tools = await call(appRouter.assistant.tools, undefined, as(userId));
+		return Object.fromEntries(
+			tools.map(({ name, permission }) => [name, permission]),
+		);
+	};
+
+	it("describes every tool, also without an assistant", async () => {
+		const tools = await call(appRouter.assistant.tools, undefined, as(ada));
+
+		expect(tools).toContainEqual({
+			name: "update_preferences",
+			description: expect.stringContaining("preferences"),
+			access: "write",
+			permission: "confirm",
+		});
+		expect(tools.map(({ name }) => name)).toContain("get_profile");
+	});
+
+	it("gives the current user's permissions, tools that are off included", async () => {
+		await services.preferences.update(ada, {
+			assistant: { tools: { get_profile: "off", update_preferences: "allow" } },
+		});
+
+		expect(await permissions(ada)).toMatchObject({
+			get_profile: "off",
+			get_preferences: "allow",
+			update_preferences: "allow",
+		});
+		expect(await permissions(eve)).toMatchObject({ get_profile: "allow" });
 	});
 });

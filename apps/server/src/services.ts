@@ -1,3 +1,4 @@
+import { Agent, OpenAiCompatibleProvider } from "@drillbox/agent";
 import type { Context as ApiContext } from "@drillbox/api/context";
 import { createAuth } from "@drillbox/auth";
 import { AccessKeyService } from "@drillbox/core/access-keys";
@@ -61,9 +62,16 @@ export function createServices({
 		instance: publicInstanceConfig(config),
 		preferences,
 		accessKeys,
-		assistant: null,
+		tools,
+		assistant: config.assistant
+			? new Agent(
+					new OpenAiCompatibleProvider(config.assistant),
+					tools,
+					preferences,
+				)
+			: null,
 	};
-	return { config, db, auth, tools, api, webOrigin, trustedOrigins };
+	return { config, db, auth, api, webOrigin, trustedOrigins };
 }
 
 export type Services = ReturnType<typeof createServices>;
