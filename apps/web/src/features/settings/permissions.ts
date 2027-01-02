@@ -20,9 +20,15 @@ export function permissionsFor(
 			if (access === "custom") return chosen.includes(id);
 			return access === "full" || id.endsWith(":read");
 		});
+	return permissionsOf(ids);
+}
+
+/** From names such as `preferences:read`. Others, such as sign-in scopes, are left out. */
+export function permissionsOf(ids: string[]): Permissions {
 	const permissions: Record<string, string[]> = {};
 	for (const id of ids) {
-		const [resource = "", action = ""] = id.split(":");
+		const [resource = "", action] = id.split(":");
+		if (!action) continue;
 		permissions[resource] = [...(permissions[resource] ?? []), action];
 	}
 	return permissions as Permissions;

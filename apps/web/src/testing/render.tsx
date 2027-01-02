@@ -26,6 +26,7 @@ export function instanceConfig(
 		requireEmailVerification: false,
 		accountDeletion: true,
 		mcp: true,
+		appSignIn: true,
 		assistant: true,
 		minPasswordLength: 8,
 		...overrides,

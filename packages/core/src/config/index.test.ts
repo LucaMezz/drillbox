@@ -6,6 +6,7 @@ import {
 	configWarnings,
 	isEmailDomainAllowed,
 	isUsableSignInMethod,
+	mcpResource,
 	parseInstanceConfig,
 	publicInstanceConfig,
 } from "./index";
@@ -47,7 +48,7 @@ describe("parseInstanceConfig", () => {
 			},
 			trustedProxies: [],
 			account: { allowDeletion: true },
-			mcp: { enabled: true },
+			mcp: { enabled: true, dynamicClientRegistration: false },
 		});
 	});
 
@@ -77,6 +78,7 @@ describe("parseInstanceConfig", () => {
 			SMTP_PASSWORD: "mail-pass",
 			SMTP_FROM: "drillbox@example.com",
 			DRILLBOX_MCP: "false",
+			DRILLBOX_MCP_DYNAMIC_REGISTRATION: "true",
 			DRILLBOX_TRUSTED_PROXIES: "10.0.0.2",
 			ASSISTANT_BASE_URL: "http://ollama:11434/v1",
 			ASSISTANT_API_KEY: "key",
@@ -113,7 +115,7 @@ describe("parseInstanceConfig", () => {
 				password: "mail-pass",
 				from: "drillbox@example.com",
 			},
-			mcp: { enabled: false },
+			mcp: { enabled: false, dynamicClientRegistration: true },
 			trustedProxies: ["10.0.0.2"],
 			assistant: {
 				baseUrl: "http://ollama:11434/v1",
@@ -338,6 +340,7 @@ describe("publicInstanceConfig", () => {
 			requireEmailVerification: false,
 			accountDeletion: true,
 			mcp: true,
+			appSignIn: false,
 			assistant: true,
 			minPasswordLength: 8,
 		});
@@ -483,5 +486,23 @@ describe("trustedProxies", () => {
 
 	it.each(["proxy.local", "10.0.0.0/33"])("rejects %s", (entry) => {
 		expect(() => parse({ trustedProxies: [entry] })).toThrow("trustedProxies");
+	});
+});
+
+describe("mcpResource", () => {
+	const config = (file: unknown = {}) => parseInstanceConfig({ file, env: {} });
+
+	it.each([
+		["https://drillbox.example.com", "https://drillbox.example.com/mcp"],
+		["http://localhost:3001/", "http://localhost:3001/mcp"],
+		["http://127.0.0.1:3001", "http://127.0.0.1:3001/mcp"],
+		["http://192.168.1.20:3001", null],
+	])("for %s is %s", (origin, resource) => {
+		expect(mcpResource(config(), origin)).toBe(resource);
+	});
+
+	it("is null with MCP off", () => {
+		const off = config({ mcp: { enabled: false } });
+		expect(mcpResource(off, "https://drillbox.example.com")).toBeNull();
 	});
 });

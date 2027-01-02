@@ -4,6 +4,7 @@ import { z } from "zod";
 import { protectedProcedure, publicProcedure } from "../index";
 import { accessKeysRouter } from "./access-keys";
 import { assistantRouter } from "./assistant";
+import { connectedAppsRouter } from "./connected-apps";
 import { instanceRouter } from "./instance";
 import { preferencesRouter } from "./preferences";
 
@@ -34,6 +35,7 @@ export const appRouter = {
 	instance: instanceRouter,
 	preferences: preferencesRouter,
 	accessKeys: accessKeysRouter,
+	connectedApps: connectedAppsRouter,
 	assistant: assistantRouter,
 };
 export type AppRouter = typeof appRouter;

@@ -11,18 +11,18 @@ export const publicInstanceConfigSchema = z.object({
 	requireEmailVerification: z.boolean(),
 	accountDeletion: z.boolean(),
 	mcp: z.boolean(),
+	/** Whether apps can sign in to the MCP server, besides using a key. */
+	appSignIn: z.boolean(),
 	assistant: z.boolean(),
 	minPasswordLength: z.int(),
 });
 export type PublicInstanceConfig = z.infer<typeof publicInstanceConfigSchema>;
 
-export function publicInstanceConfig({
-	account,
-	assistant,
-	auth,
-	mcp,
-	smtp,
-}: InstanceConfig): PublicInstanceConfig {
+export function publicInstanceConfig(
+	config: InstanceConfig,
+	webOrigin?: string,
+): PublicInstanceConfig {
+	const { account, assistant, auth, mcp, smtp } = config;
 	return {
 		passwordLogin: auth.password.enabled,
 		passwordSignUp: passwordSignUpAllowed(auth),
@@ -31,6 +31,8 @@ export function publicInstanceConfig({
 		requireEmailVerification: auth.requireEmailVerification,
 		accountDeletion: account.allowDeletion,
 		mcp: mcp.enabled,
+		appSignIn:
+			webOrigin !== undefined && mcpResource(config, webOrigin) !== null,
 		assistant: assistant !== undefined,
 		minPasswordLength: auth.password.minLength,
 	};
@@ -71,6 +73,21 @@ export function isUsableSignInMethod(
 	return providerId === "credential"
 		? auth.password.enabled
 		: auth.sso.some(({ id }) => id === providerId);
+}
+
+/**
+ * The address OAuth tokens for the MCP server are issued for, or null where
+ * apps can only use access keys: OAuth needs HTTPS, except on this machine.
+ */
+export function mcpResource(
+	{ mcp }: InstanceConfig,
+	webOrigin: string,
+): string | null {
+	const { protocol, hostname, origin } = new URL(webOrigin);
+	const secure =
+		protocol === "https:" ||
+		["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+	return mcp.enabled && secure ? `${origin}/mcp` : null;
 }
 
 /** Settings that are valid but probably weaker than they look. */

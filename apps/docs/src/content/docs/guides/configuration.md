@@ -114,9 +114,14 @@ Password reset, email changes and email verification need `smtp`, or `SMTP_HOST`
 
 ## Connected apps
 
-Apps that support MCP connect to `<public URL>/mcp` with an access key as the bearer token. People
-create and revoke keys under Settings, Connected apps. A key with read access cannot change
-anything. `DRILLBOX_MCP=false` turns the endpoint off.
+Apps that support MCP connect to `<public URL>/mcp`. On HTTPS or localhost they ask the person to
+sign in and choose what the app may do. Apps that cannot sign in, and instances on plain HTTP, use
+an access key as the bearer token. People manage both under Settings, Connected apps, and neither can
+do more than was allowed. `DRILLBOX_MCP=false` turns the endpoint off.
+
+Apps that cannot identify themselves by a metadata address need
+`DRILLBOX_MCP_DYNAMIC_REGISTRATION=true`, which lets anyone who reaches the server register an app.
+Changing `BETTER_AUTH_SECRET` also means emptying the `jwks` table, whose keys are encrypted with it.
 
 ## Assistant
 

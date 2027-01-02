@@ -24,6 +24,7 @@ const variables: Record<string, string> = {
 	"smtp.password": "SMTP_PASSWORD",
 	"smtp.from": "SMTP_FROM",
 	"mcp.enabled": "DRILLBOX_MCP",
+	"mcp.dynamicClientRegistration": "DRILLBOX_MCP_DYNAMIC_REGISTRATION",
 	"assistant.baseUrl": "ASSISTANT_BASE_URL",
 	"assistant.apiKey": "ASSISTANT_API_KEY",
 	"assistant.model": "ASSISTANT_MODEL",

@@ -5,6 +5,7 @@ import {
 	type InstanceConfig,
 	isEmailDomainAllowed,
 	isUsableSignInMethod,
+	mcpResource,
 	publicInstanceConfig,
 } from "@drillbox/core/config";
 import type { Mail, Mailer } from "@drillbox/core/mail";
@@ -17,6 +18,7 @@ import {
 	getSessionFromCtx,
 } from "better-auth/api";
 import { admin, genericOAuth, twoFactor } from "better-auth/plugins";
+import { closedOAuthPaths, oauthPlugins } from "./oauth";
 
 const daySeconds = 24 * 60 * 60;
 
@@ -29,6 +31,8 @@ export type AuthOptions = {
 	/** The origin people open in the browser. */
 	publicUrl: string;
 	trustedOrigins: string[];
+	/** The origin of the web app. */
+	webOrigin: string;
 };
 
 export function createAuth({
@@ -38,10 +42,13 @@ export function createAuth({
 	secret,
 	publicUrl,
 	trustedOrigins,
+	webOrigin,
 }: AuthOptions) {
 	const { auth, account, trustedProxies } = config;
 	const sessionSeconds = auth.sessionDays * daySeconds;
 	const send = mailer && ((mail: Mail) => sendInBackground(mailer, mail));
+
+	const resource = mcpResource(config, webOrigin);
 
 	return betterAuth({
 		appName: "drillbox",
@@ -70,6 +77,7 @@ export function createAuth({
 				}),
 		},
 		disabledPaths: [
+			...closedOAuthPaths,
 			// These stay reachable when password login is off, so close them.
 			...(auth.password.enabled
 				? []
@@ -183,6 +191,7 @@ export function createAuth({
 		logger: { log: logWithoutDetails },
 		plugins: [
 			twoFactor(),
+			...(resource ? oauthPlugins(config, { resource, webOrigin }) : []),
 			admin(),
 			apiKey({
 				defaultPrefix: "dbx_",

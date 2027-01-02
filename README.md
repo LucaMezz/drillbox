@@ -226,9 +226,16 @@ The settings people change most:
 
 ### Connecting an app over MCP
 
-Create an access key under Settings, Connected apps. Point the app at `<public URL>/mcp` and send the
-key as a bearer token. A key with read access cannot change anything. Tools set to Off under
-Settings, Assistant are hidden from connected apps too.
+Point the app at `<public URL>/mcp`. On HTTPS or localhost it asks you to sign in and choose what it
+may do. Settings, Connected apps lists the apps you let in.
+
+An app that cannot sign in takes an access key instead: create one on the same page and send it as a
+bearer token. A key or a signed-in app can do only what you allowed it. The tool settings under
+Settings, Assistant apply to the assistant alone.
+
+Apps that cannot identify themselves by a metadata address need
+`DRILLBOX_MCP_DYNAMIC_REGISTRATION=true`, which lets anyone who reaches the server register an app.
+Changing `BETTER_AUTH_SECRET` also means emptying the `jwks` table, whose keys are encrypted with it.
 
 ## Contributing
 

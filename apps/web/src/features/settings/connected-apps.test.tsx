@@ -19,7 +19,7 @@ const button = (name: string | RegExp) => screen.findByRole("button", { name });
 
 describe("ConnectedAppsSettings", () => {
 	it("shows the address of the MCP server on this origin", () => {
-		renderApp(<ConnectedAppsSettings />);
+		renderApp(<ConnectedAppsSettings appSignIn={false} />);
 
 		expect(
 			screen.getByLabelText<HTMLInputElement>("MCP server URL").value,
@@ -27,13 +27,13 @@ describe("ConnectedAppsSettings", () => {
 	});
 
 	it("says when there are no keys", async () => {
-		renderApp(<ConnectedAppsSettings />);
+		renderApp(<ConnectedAppsSettings appSignIn={false} />);
 
 		expect(await screen.findByText("No access keys yet.")).toBeDefined();
 	});
 
 	it("creates a key and shows it once", async () => {
-		const { user } = renderApp(<ConnectedAppsSettings />);
+		const { user } = renderApp(<ConnectedAppsSettings appSignIn={false} />);
 
 		await user.click(await button("Create access key"));
 		const dialog = within(await screen.findByRole("dialog"));
@@ -68,7 +68,7 @@ describe("ConnectedAppsSettings", () => {
 				finish = resolve;
 			}),
 		);
-		const { user } = renderApp(<ConnectedAppsSettings />);
+		const { user } = renderApp(<ConnectedAppsSettings appSignIn={false} />);
 		await user.click(await button("Create access key"));
 		const dialog = within(await screen.findByRole("dialog"));
 		await user.type(dialog.getByLabelText("Name"), "Laptop");
@@ -85,7 +85,7 @@ describe("ConnectedAppsSettings", () => {
 	});
 
 	it("can create a key that never expires", async () => {
-		const { user } = renderApp(<ConnectedAppsSettings />);
+		const { user } = renderApp(<ConnectedAppsSettings appSignIn={false} />);
 
 		await user.click(await button("Create access key"));
 		const dialog = within(await screen.findByRole("dialog"));
@@ -105,7 +105,7 @@ describe("ConnectedAppsSettings", () => {
 	});
 
 	it("can choose permissions one by one", async () => {
-		const { user } = renderApp(<ConnectedAppsSettings />);
+		const { user } = renderApp(<ConnectedAppsSettings appSignIn={false} />);
 		await user.click(await button("Create access key"));
 		const dialog = within(await screen.findByRole("dialog"));
 		await user.type(dialog.getByLabelText("Name"), "Laptop");
@@ -125,7 +125,7 @@ describe("ConnectedAppsSettings", () => {
 
 	it("revokes a key after confirmation", async () => {
 		api.accessKeys.list.mockResolvedValue([accessKey]);
-		const { user } = renderApp(<ConnectedAppsSettings />);
+		const { user } = renderApp(<ConnectedAppsSettings appSignIn={false} />);
 
 		await user.click(await button("Revoke Laptop"));
 		expect(api.accessKeys.revoke).not.toHaveBeenCalled();
@@ -142,7 +142,7 @@ describe("ConnectedAppsSettings", () => {
 		api.accessKeys.list.mockResolvedValue([
 			{ ...accessKey, expiresAt: new Date("2020-01-01T00:00:00Z") },
 		]);
-		renderApp(<ConnectedAppsSettings />);
+		renderApp(<ConnectedAppsSettings appSignIn={false} />);
 
 		expect(await screen.findByText("Expired")).toBeDefined();
 	});

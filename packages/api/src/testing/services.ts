@@ -24,6 +24,7 @@ export function createTestServices(
 		instance: publicInstanceConfig(parseInstanceConfig({ env: {} })),
 		preferences: preferencesService,
 		accessKeys,
+		connectedApps: null,
 		tools: new ToolRegistry(
 			accountTools({
 				users: { find: async () => null },

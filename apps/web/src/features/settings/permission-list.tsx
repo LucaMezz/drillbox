@@ -4,10 +4,12 @@ import { Label } from "@drillbox/ui/components/label";
 import { permissionChoices } from "./permissions";
 
 export function PermissionList({
+	choices = permissionChoices,
 	value,
 	onChange,
 	error,
 }: {
+	choices?: typeof permissionChoices;
 	value: string[];
 	onChange: (value: string[]) => void;
 	error?: string | undefined;
@@ -15,7 +17,7 @@ export function PermissionList({
 	return (
 		<fieldset className="flex flex-col gap-2">
 			<legend className="sr-only">Permissions</legend>
-			{permissionChoices.map(({ id, label }) => (
+			{choices.map(({ id, label }) => (
 				<Label key={id}>
 					<Checkbox
 						checked={value.includes(id)}

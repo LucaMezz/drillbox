@@ -34,6 +34,10 @@ export const authClient = {
 	listSessions: ok([]),
 	revokeSession: ok(),
 	revokeOtherSessions: ok(),
+	oauth2: {
+		publicClient: ok({ client_name: "Test app" }),
+		consent: ok({ redirect: true, url: "http://127.0.0.1:9999/callback" }),
+	},
 	twoFactor: {
 		enable: ok(),
 		disable: ok(),

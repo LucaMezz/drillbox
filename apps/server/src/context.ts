@@ -8,8 +8,7 @@ export async function createContext(
 	{ auth, api }: Services,
 	req: Request,
 ): Promise<ApiContext> {
-	const session = await auth.api.getSession({
-		headers: fromNodeHeaders(req.headers),
-	});
-	return { services: api, session };
+	const headers = fromNodeHeaders(req.headers);
+	const session = await auth.api.getSession({ headers });
+	return { services: api, session, headers };
 }

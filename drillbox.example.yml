@@ -66,6 +66,9 @@ account:
 
 mcp:
   enabled: true # DRILLBOX_MCP
+  # Apps sign in with OAuth when the instance is on HTTPS or localhost. Older apps
+  # need to register themselves, which lets anyone register one.
+  # dynamicClientRegistration: false # DRILLBOX_MCP_DYNAMIC_REGISTRATION
 
 # Any OpenAI-compatible endpoint, such as Ollama.
 # assistant:

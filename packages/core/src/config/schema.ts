@@ -101,7 +101,13 @@ export const instanceConfigSchema = z
 		trustedProxies: z.array(proxy).default([]),
 		account: z.strictObject({ allowDeletion: flag.default(true) }).prefault({}),
 		smtp: smtp.optional(),
-		mcp: z.strictObject({ enabled: flag.default(true) }).prefault({}),
+		mcp: z
+			.strictObject({
+				enabled: flag.default(true),
+				// For apps that cannot identify themselves by a metadata address.
+				dynamicClientRegistration: flag.default(false),
+			})
+			.prefault({}),
 		assistant: z
 			.strictObject({
 				baseUrl: httpUrl,

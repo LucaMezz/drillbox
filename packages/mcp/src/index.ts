@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AccessKeys, KeyIdentity } from "@drillbox/core/access-keys";
+import type { AppTokens } from "@drillbox/core/connected-apps";
 import {
 	NotFoundError,
 	ToolInputError,
@@ -19,6 +20,8 @@ import { z } from "zod";
 type Dependencies = {
 	registry: ToolRegistry;
 	accessKeys: AccessKeys;
+	/** Absent where apps can only use access keys. */
+	appTokens?: AppTokens | undefined;
 	/** Told about failures that the client only hears of as "The tool failed". */
 	onError?: (error: unknown) => void;
 };
@@ -50,12 +53,14 @@ async function handle(
 	res: ServerResponse,
 	body: unknown,
 ) {
-	const token = /^Bearer (\S+)$/i.exec(req.headers.authorization ?? "")?.[1];
-	const identity = token ? await deps.accessKeys.verify(token) : null;
-	if (!identity) {
-		refuse(res, 401, "A valid access key is required", {
-			"www-authenticate": "Bearer",
-		});
+	const identity = await authenticate(deps, req);
+	if ("status" in identity) {
+		refuse(
+			res,
+			identity.status,
+			"A valid access key or sign-in is required",
+			identity.headers,
+		);
 		return;
 	}
 	// Without sessions there is no stream to open with GET, nor one to DELETE.
@@ -74,6 +79,21 @@ async function handle(
 	});
 	await server.connect(transport);
 	await transport.handleRequest(req, res, body);
+}
+
+async function authenticate(
+	{ accessKeys, appTokens }: Dependencies,
+	req: IncomingMessage,
+) {
+	const { authorization, dpop } = req.headers;
+	const key = /^Bearer (dbx_\S*)$/i.exec(authorization ?? "")?.[1];
+	if (!key && appTokens) {
+		const headers = new Headers(authorization ? { authorization } : {});
+		if (typeof dpop === "string") headers.set("dpop", dpop);
+		return appTokens.verify(headers);
+	}
+	const identity = key ? await accessKeys.verify(key) : null;
+	return identity ?? { status: 401, headers: { "www-authenticate": "Bearer" } };
 }
 
 function refuse(

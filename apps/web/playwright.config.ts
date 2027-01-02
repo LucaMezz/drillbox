@@ -18,10 +18,14 @@ export default defineConfig({
 			url: "http://localhost:3000",
 			reuseExistingServer: false,
 			env: {
-				BETTER_AUTH_SECRET: "e2e-test-secret-that-is-not-used-anywhere",
+				// The integration tests' secret: they share the database, and the
+				// token signing keys in it are encrypted with it.
+				BETTER_AUTH_SECRET: "integration-test-secret-not-used-anywhere",
 				BETTER_AUTH_URL: "http://localhost:3000",
 				CORS_ORIGIN: "http://localhost:3101",
 				DATABASE_URL: databaseUrl,
+				// So that the test can register itself as an app.
+				DRILLBOX_MCP_DYNAMIC_REGISTRATION: "true",
 			},
 		},
 		{

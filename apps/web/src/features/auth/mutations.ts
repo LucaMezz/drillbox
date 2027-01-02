@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
+import { isOAuthRequest, resumeOAuthUrl } from "@/features/oauth/oauth-request";
 import { authClient } from "@/lib/auth-client";
 import { AuthError, unwrap } from "@/lib/auth-result";
 import { pageUrl } from "@/lib/page-url";
@@ -24,10 +25,18 @@ export function useSignIn() {
 	return useMutation({
 		mutationFn: (credentials: { email: string; password: string }) =>
 			unwrap(authClient.signIn.email(credentials)),
-		onSuccess: (data) =>
-			enter({
-				to: "twoFactorRedirect" in data ? "/two-factor" : "/dashboard",
-			}),
+		onSuccess: (data) => {
+			if ("twoFactorRedirect" in data) {
+				return enter(
+					isOAuthRequest()
+						? { to: "/two-factor", search: true }
+						: { to: "/two-factor" },
+				);
+			}
+			// The client is already on its way back to the app that asked.
+			if (isOAuthRequest() && data.redirect) return;
+			return enter({ to: "/dashboard" });
+		},
 		onError: (error, { email }) => {
 			if (error instanceof AuthError && error.code === "EMAIL_NOT_VERIFIED") {
 				navigate({ to: "/verify-email", search: { email } });
@@ -43,7 +52,7 @@ export function useSsoSignIn() {
 			unwrap(
 				authClient.signIn.social({
 					provider,
-					callbackURL: pageUrl("/dashboard"),
+					callbackURL: resumeOAuthUrl() ?? pageUrl("/dashboard"),
 					errorCallbackURL: pageUrl("/login"),
 				}),
 			),
@@ -114,6 +123,8 @@ export function useVerifySecondFactor() {
 				await unwrap(authClient.twoFactor.verifyBackupCode(input));
 			}
 		},
-		onSuccess: () => enter({ to: "/dashboard" }),
+		onSuccess: () => {
+			if (!isOAuthRequest()) return enter({ to: "/dashboard" });
+		},
 	});
 }

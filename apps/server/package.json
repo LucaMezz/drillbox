@@ -22,6 +22,7 @@
 		"@orpc/server": "catalog:",
 		"@orpc/zod": "catalog:",
 		"better-auth": "catalog:",
+		"@better-auth/mcp": "catalog:",
 		"cors": "^2.8.6",
 		"evlog": "^2.41.0",
 		"express": "^5.3.0",

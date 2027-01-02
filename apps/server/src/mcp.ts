@@ -4,10 +4,11 @@ import express, { type ErrorRequestHandler, type Router } from "express";
 import type { Services } from "./services";
 
 /** The MCP endpoint. Mount it before anything else reads the request body. */
-export function mcpRoute({ api }: Services): Router {
+export function mcpRoute({ api, appTokens }: Services): Router {
 	const handler = createMcpHandler({
 		registry: api.tools,
 		accessKeys: api.accessKeys,
+		appTokens,
 	});
 	const router = express.Router();
 	// Every type is parsed here, so that no body gets past the size limit.

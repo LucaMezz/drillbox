@@ -9,5 +9,10 @@ export const Route = createFileRoute("/_auth/settings/connected-apps")({
 			throw redirect({ to: "/settings/account" });
 		}
 	},
-	component: ConnectedAppsSettings,
+	component: RouteComponent,
 });
+
+function RouteComponent() {
+	const { config } = Route.useRouteContext();
+	return <ConnectedAppsSettings appSignIn={config.appSignIn} />;
+}

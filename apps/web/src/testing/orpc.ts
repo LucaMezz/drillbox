@@ -41,6 +41,10 @@ export const api = {
 		update: vi.fn().mockResolvedValue(preferences),
 	},
 	assistant: { tools: vi.fn().mockResolvedValue(tools) },
+	connectedApps: {
+		list: vi.fn().mockResolvedValue([]),
+		disconnect: vi.fn().mockResolvedValue({ clientId: "app-1" }),
+	},
 	accessKeys: {
 		list: vi.fn().mockResolvedValue([]),
 		create: vi

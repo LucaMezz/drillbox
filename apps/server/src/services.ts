@@ -3,6 +3,7 @@ import type { Context as ApiContext } from "@drillbox/api/context";
 import { createAuth } from "@drillbox/auth";
 import {
 	type InstanceConfig,
+	mcpResource,
 	publicInstanceConfig,
 } from "@drillbox/core/config";
 import type { Mailer } from "@drillbox/core/mail";
@@ -10,10 +11,12 @@ import { PreferencesService } from "@drillbox/core/preferences";
 import { accountTools, ToolRegistry } from "@drillbox/core/tools";
 import { createDb } from "@drillbox/db";
 import { DrizzleAccessKeyRepository } from "@drillbox/db/repositories/access-keys";
+import { DrizzleConnectedAppRepository } from "@drillbox/db/repositories/connected-apps";
 import { DrizzlePreferencesRepository } from "@drillbox/db/repositories/preferences";
 import { DrizzleUserDirectory } from "@drillbox/db/repositories/users";
 
 import { BetterAuthAccessKeys } from "./access-keys";
+import { BetterAuthConnectedApps } from "./connected-apps";
 
 export type ServicesOptions = {
 	config: InstanceConfig;
@@ -47,6 +50,7 @@ export function createServices({
 		secret,
 		publicUrl,
 		trustedOrigins,
+		webOrigin,
 	});
 	const preferences = new PreferencesService(
 		new DrizzlePreferencesRepository(db),
@@ -55,6 +59,14 @@ export function createServices({
 		auth,
 		new DrizzleAccessKeyRepository(db),
 	);
+	const resource = mcpResource(config, webOrigin);
+	const connectedApps = resource
+		? new BetterAuthConnectedApps(
+				auth,
+				new DrizzleConnectedAppRepository(db),
+				resource,
+			)
+		: null;
 	const users = new DrizzleUserDirectory(db);
 	const tools = new ToolRegistry(
 		accountTools({
@@ -64,9 +76,10 @@ export function createServices({
 		}),
 	);
 	const api: ApiContext["services"] = {
-		instance: publicInstanceConfig(config),
+		instance: publicInstanceConfig(config, webOrigin),
 		preferences,
 		accessKeys,
+		connectedApps,
 		tools,
 		assistant: config.assistant
 			? new Agent(
@@ -76,7 +89,8 @@ export function createServices({
 				)
 			: null,
 	};
-	return { config, db, users, auth, api, webOrigin, trustedOrigins };
+	const appTokens = connectedApps ?? undefined;
+	return { config, db, users, auth, api, appTokens, webOrigin, trustedOrigins };
 }
 
 export type Services = ReturnType<typeof createServices>;

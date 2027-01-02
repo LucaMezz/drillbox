@@ -9,7 +9,7 @@ const serverUrl = process.env.VITE_SERVER_URL;
 
 // nginx forwards the same paths in the web container, so the browser always
 // talks to one origin.
-const serverPaths = ["/api", "/rpc", "/api-reference", "/mcp"];
+const serverPaths = ["/api", "/rpc", "/api-reference", "/mcp", "/.well-known"];
 
 export default defineConfig({
 	server: {

@@ -191,6 +191,65 @@ describe("what signing in leaves in memory", () => {
 	});
 });
 
+describe("signing in for a connected app", () => {
+	const query = "?client_id=app-1&sig=abc";
+	afterEach(() => window.history.replaceState(null, "", "/"));
+
+	async function signIn() {
+		window.history.replaceState(null, "", `/login${query}`);
+		const { user } = renderApp(<SignIn config={instanceConfig()} />);
+		await user.type(screen.getByLabelText("Email"), "ada@example.com");
+		await user.type(screen.getByLabelText("Password"), "correct-horse");
+		await user.click(button("Sign in"));
+	}
+
+	it("leaves the way to the app to Better Auth", async () => {
+		authClient.signIn.email.mockResolvedValueOnce({
+			data: { redirect: true, url: `${origin}/consent${query}` },
+			error: null,
+		});
+
+		await signIn();
+
+		await waitFor(() => expect(authClient.signIn.email).toHaveBeenCalled());
+		expect(navigate).not.toHaveBeenCalled();
+	});
+
+	it("keeps the request while asking for the second factor", async () => {
+		authClient.signIn.email.mockResolvedValueOnce({
+			data: { twoFactorRedirect: true },
+			error: null,
+		});
+
+		await signIn();
+
+		await waitFor(() =>
+			expect(navigate).toHaveBeenCalledWith({
+				to: "/two-factor",
+				search: true,
+			}),
+		);
+	});
+
+	it("comes back to the request after single sign-on", async () => {
+		window.history.replaceState(null, "", `/login${query}`);
+		const config = instanceConfig({
+			ssoProviders: [{ id: "home", name: "Home" }],
+		});
+		const { user } = renderApp(<SignIn config={config} />);
+
+		await user.click(button(/Home/));
+
+		await waitFor(() =>
+			expect(authClient.signIn.social).toHaveBeenCalledWith(
+				expect.objectContaining({
+					callbackURL: `${origin}/api/auth/oauth2/authorize${query}`,
+				}),
+			),
+		);
+	});
+});
+
 describe("SignUp", () => {
 	async function submit(config = instanceConfig(), password = "correct-horse") {
 		const { user } = renderApp(<SignUp config={config} />);

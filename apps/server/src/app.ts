@@ -59,7 +59,11 @@ export function createApp(services: Services) {
 
 	app.all("/api/auth{/*path}", toNodeHandler(auth));
 
-	if (config.mcp.enabled) app.use(mcpRoute(services));
+	if (config.mcp.enabled) {
+		// Where an app finds out how to sign in.
+		app.all("/.well-known/oauth-{*path}", toNodeHandler(auth));
+		app.use(mcpRoute(services));
+	}
 
 	const rpcHandler = new RPCHandler(appRouter, {
 		interceptors: [

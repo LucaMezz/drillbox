@@ -26,20 +26,26 @@ import {
 	useCreateAccessKey,
 	useRevokeAccessKey,
 } from "./access-keys";
+import { AuthorizedApps } from "./authorized-apps";
 import { PermissionList } from "./permission-list";
 import { accessLabel, permissionsFor } from "./permissions";
 import { SelectRow } from "./preference-rows";
 import { SettingsCard, SettingsPage } from "./settings-section";
 
-export function ConnectedAppsSettings() {
+export function ConnectedAppsSettings({ appSignIn }: { appSignIn: boolean }) {
 	return (
 		<SettingsPage title="Connected apps">
 			<SettingsCard
 				title="MCP server"
-				description="Add this address to an app that supports MCP, with an access key as its bearer token."
+				description={
+					appSignIn
+						? "Add this address to an app that supports MCP. It asks you to sign in, or takes an access key as its bearer token."
+						: "Add this address to an app that supports MCP, with an access key as its bearer token."
+				}
 			>
 				<CopyField label="MCP server URL" value={pageUrl("/mcp")} />
 			</SettingsCard>
+			{appSignIn && <AuthorizedApps />}
 			<AccessKeysCard />
 		</SettingsPage>
 	);

@@ -11,6 +11,7 @@ function optionsFor(publicUrl: string, file: unknown = {}) {
 		secret: "test-secret-that-is-at-least-32-characters",
 		publicUrl,
 		trustedOrigins: ["http://localhost:3001"],
+		webOrigin: publicUrl,
 	}).options;
 }
 

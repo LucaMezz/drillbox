@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 
 const password = "correct-horse";
@@ -88,4 +89,68 @@ test("creates an access key that works until it is revoked", async ({
 		page.getByRole("button", { name: "Revoke Laptop" }),
 	).toBeHidden();
 	expect((await listTools()).status()).toBe(401);
+});
+
+test("lets an app in once the user signs in and allows it", async ({
+	page,
+	request,
+}) => {
+	const email = await signUp(page);
+	await page.context().clearCookies();
+	const redirectUri = "http://127.0.0.1:9999/callback";
+	await page.route(`${redirectUri}*`, (route) => route.fulfill({ body: "ok" }));
+
+	const auth = "http://localhost:3000/api/auth/oauth2";
+	const registered = await request.post(`${auth}/register`, {
+		data: {
+			client_name: "Test app",
+			redirect_uris: [redirectUri],
+			token_endpoint_auth_method: "none",
+			application_type: "native",
+		},
+	});
+	const { client_id } = await registered.json();
+	const verifier = randomBytes(32).toString("base64url");
+	const resource = "http://localhost:3101/mcp";
+	const query = new URLSearchParams({
+		response_type: "code",
+		client_id,
+		redirect_uri: redirectUri,
+		scope: "profile:read preferences:read",
+		resource,
+		code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+		code_challenge_method: "S256",
+	});
+
+	await page.goto(`${auth}/authorize?${query}`);
+	await page.getByLabel("Email", { exact: true }).fill(email);
+	await page.getByLabel("Password", { exact: true }).fill(password);
+	await page.getByRole("button", { name: "Sign in", exact: true }).click();
+	await page.getByRole("checkbox", { name: "Read preferences" }).click();
+	await page.getByRole("button", { name: "Allow" }).click();
+	await page.waitForURL(`${redirectUri}*`);
+
+	const code = new URL(page.url()).searchParams.get("code") ?? "";
+	const exchanged = await request.post(`${auth}/token`, {
+		form: {
+			grant_type: "authorization_code",
+			client_id,
+			code,
+			redirect_uri: redirectUri,
+			code_verifier: verifier,
+			resource,
+		},
+	});
+	const { access_token } = await exchanged.json();
+	const listed = await request.post(resource, {
+		headers: {
+			accept: "application/json, text/event-stream",
+			authorization: `Bearer ${access_token}`,
+		},
+		data: { jsonrpc: "2.0", id: 1, method: "tools/list" },
+	});
+	const { result } = await listed.json();
+	expect(result.tools.map(({ name }: { name: string }) => name)).toEqual([
+		"get_profile",
+	]);
 });
