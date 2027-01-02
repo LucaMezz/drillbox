@@ -10,8 +10,13 @@
 		"check-types": "tsc -b"
 	},
 	"dependencies": {
+		"@better-auth/api-key": "catalog:",
+		"@better-auth/cimd": "catalog:",
 		"@better-auth/core": "1.7.32",
 		"@better-auth/drizzle-adapter": "1.7.32",
+		"@better-auth/mcp": "catalog:",
+		"@better-auth/oauth-provider": "catalog:",
+		"@drillbox/core": "workspace:*",
 		"@drillbox/db": "workspace:*",
 		"better-auth": "catalog:",
 		"drizzle-orm": "catalog:",

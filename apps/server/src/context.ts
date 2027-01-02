@@ -1,20 +1,14 @@
 import type { Context as ApiContext } from "@drillbox/api/context";
 import { fromNodeHeaders } from "better-auth/node";
 import type { Request } from "express";
-import { auth, db } from "./services";
 
-interface CreateContextOptions {
-	req: Request;
-}
+import type { Services } from "./services";
 
 export async function createContext(
-	opts: CreateContextOptions,
+	{ auth, api }: Services,
+	req: Request,
 ): Promise<ApiContext> {
-	const session = await auth.api.getSession({
-		headers: fromNodeHeaders(opts.req.headers),
-	});
-	return {
-		db,
-		session,
-	};
+	const headers = fromNodeHeaders(req.headers);
+	const session = await auth.api.getSession({ headers });
+	return { services: api, session, headers };
 }

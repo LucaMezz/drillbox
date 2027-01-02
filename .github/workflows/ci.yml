@@ -135,14 +135,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Write placeholder env files
-        run: |
-          for file in apps/web/.env apps/server/.env; do
-            printf '%s\n' \
-              'BETTER_AUTH_SECRET=ci-placeholder-secret-not-used-anywhere' \
-              'BETTER_AUTH_URL=http://localhost:3000' \
-              'CORS_ORIGIN=http://localhost:3001' \
-              'DATABASE_URL=postgresql://postgres:password@localhost:5432/drillbox' \
-              'VITE_SERVER_URL=http://localhost:3000' > "$file"
-          done
       - run: docker compose build web server

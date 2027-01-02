@@ -1,0 +1,77 @@
+# Instance configuration. Copy this to drillbox.yml, keep the parts you need, and set
+# DRILLBOX_CONFIG_FILE=./drillbox.yml in the .env file beside docker-compose.yml. Restart the server
+# after editing it.
+#
+# Everything is optional. The values below are the defaults unless a comment says otherwise.
+# The environment variable named after a setting overrides it.
+#
+# ${NAME} is replaced by an environment variable of the server, so that secrets can stay out of
+# this file. Put variables of your own in apps/server/.env. An unset one stops the server.
+
+auth:
+  password:
+    enabled: true # DRILLBOX_PASSWORD_LOGIN. false leaves only SSO. Before that, everyone
+    # must link a provider under Settings, Account, or may be unable to sign in.
+    signUp: true # DRILLBOX_PASSWORD_SIGNUP
+    minLength: 8 # DRILLBOX_PASSWORD_MIN_LENGTH
+
+  signUp:
+    enabled: true # DRILLBOX_SIGNUP. false blocks every new account, SSO included.
+    # DRILLBOX_ALLOWED_EMAIL_DOMAINS, as a,b. Empty allows any. SSO providers must report the email
+    # as verified. A password sign-up can claim any address in these domains unless
+    # requireEmailVerification is on, so without it this does not keep outsiders out.
+    allowedEmailDomains: []
+
+  requireEmailVerification: false # DRILLBOX_REQUIRE_EMAIL_VERIFICATION. Needs smtp.
+  sessionDays: 7 # DRILLBOX_SESSION_DAYS
+
+  # Any OpenID Connect provider: Authelia, Authentik, Keycloak, Pocket ID, Google and others.
+  # Register <public URL>/api/auth/callback/<id> as the redirect URI. A single provider can also
+  # be set with DRILLBOX_SSO_ID, _NAME, _ISSUER, _CLIENT_ID, _CLIENT_SECRET and _SIGNUP.
+  # Linking to an existing account, and allowedEmailDomains, need a provider that reports the email as
+  # verified. Authentik does not by default. See "Verified email addresses" in the configuration guide.
+  # sso:
+  #   - id: authentik
+  #     name: Authentik
+  #     issuer: https://auth.example.com/application/o/drillbox/
+  #     clientId: drillbox
+  #     clientSecret: ${AUTHENTIK_CLIENT_SECRET}
+  #     scopes: [openid, profile, email]
+  #     signUp: true # false admits only accounts linked to it, or whose email is verified here and there
+
+  # Created at every start if the email has no account, even when sign-up is off. Remove it once you have
+  # signed in, or the admin returns after you delete the account or change its email.
+  # admin:
+  #   name: Admin # DRILLBOX_ADMIN_NAME
+  #   email: admin@example.com # DRILLBOX_ADMIN_EMAIL
+  #   password: ${ADMIN_PASSWORD} # DRILLBOX_ADMIN_PASSWORD
+
+# DRILLBOX_TRUSTED_PROXIES, as a,b. The addresses or CIDR ranges of reverse proxies in front of
+# drillbox, as its web container sees them. Sign-in attempts are limited per visitor address. Without
+# this, everyone behind your proxy shares one limit. The proxy must append to or replace
+# X-Forwarded-For. Do not include addresses of visitors, who could then forge theirs.
+trustedProxies: []
+
+account:
+  allowDeletion: true # DRILLBOX_ACCOUNT_DELETION
+
+# Needed for password reset, email changes and email verification.
+# smtp:
+#   host: smtp.example.com # SMTP_HOST
+#   port: 587 # SMTP_PORT
+#   secure: false # SMTP_SECURE. true is for port 465.
+#   user: drillbox # SMTP_USER
+#   password: ${MAIL_PASSWORD} # SMTP_PASSWORD
+#   from: drillbox@example.com # SMTP_FROM
+
+mcp:
+  enabled: true # DRILLBOX_MCP
+  # Apps sign in with OAuth when the instance is on HTTPS or localhost. Older apps
+  # need to register themselves, which lets anyone register one.
+  # dynamicClientRegistration: false # DRILLBOX_MCP_DYNAMIC_REGISTRATION
+
+# Any OpenAI-compatible endpoint, such as Ollama.
+# assistant:
+#   baseUrl: http://ollama:11434/v1 # ASSISTANT_BASE_URL
+#   apiKey: ${LLM_API_KEY} # ASSISTANT_API_KEY
+#   model: qwen3 # ASSISTANT_MODEL

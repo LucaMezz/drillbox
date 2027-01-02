@@ -1,6 +1,6 @@
 {
 	"$schema": "https://unpkg.com/knip@6/schema.json",
-	"ignore": [".agents/**"],
+	"ignore": [".agents/**", ".superpowers/**"],
 	"ignoreDependencies": ["@swc/core"],
 	"ignoreExportsUsedInFile": true,
 	"ignoreIssues": {
@@ -9,7 +9,7 @@
 	},
 	"workspaces": {
 		"apps/server": {
-			"ignoreDependencies": ["@orpc/zod", "zod"]
+			"ignoreDependencies": ["@orpc/zod"]
 		},
 		"apps/web": {
 			"ignoreDependencies": ["@orpc/server", "tailwindcss"]

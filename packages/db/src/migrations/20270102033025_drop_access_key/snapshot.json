@@ -1,0 +1,79 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "32ac4617-4c8a-4f04-ab4f-fabf6a580d41",
+	"prevIds": ["0fe1cfd1-703a-4b79-8382-165e33d562c7"],
+	"footprints": [
+		{
+			"statementType": "drop_table",
+			"statementTarget": ["table", "public", "access_key"],
+			"writes": [
+				"s|tbl|public.access_key",
+				"n|tbl|public.access_key",
+				"e|tbl|public.access_key",
+				"n|rel|public.access_key",
+				"n|type|public.access_key"
+			],
+			"reads": ["n|sch|public"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "drop",
+			"key": "tables\u0000[\"public\",\"access_key\"]"
+		},
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"access_key\",\"id\"]"
+		},
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"access_key\",\"user_id\"]"
+		},
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"access_key\",\"name\"]"
+		},
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"access_key\",\"prefix\"]"
+		},
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"access_key\",\"hash\"]"
+		},
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"access_key\",\"scopes\"]"
+		},
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"access_key\",\"created_at\"]"
+		},
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"access_key\",\"last_used_at\"]"
+		},
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"access_key\",\"expires_at\"]"
+		},
+		{
+			"op": "drop",
+			"key": "indexes\u0000[\"public\",\"access_key_user_id_idx\"]"
+		},
+		{
+			"op": "drop",
+			"key": "fks\u0000[\"public\",\"access_key\",\"access_key_user_id_user_id_fkey\"]"
+		},
+		{
+			"op": "drop",
+			"key": "pks\u0000[\"public\",\"access_key\",\"access_key_pkey\"]"
+		},
+		{
+			"op": "drop",
+			"key": "uniques\u0000[\"public\",\"access_key\",\"access_key_hash_key\"]"
+		}
+	]
+}

@@ -12,7 +12,7 @@
 	},
 	"dependencies": {
 		"@drillbox/auth": "workspace:*",
-		"@drillbox/db": "workspace:*",
+		"@drillbox/core": "workspace:*",
 		"@orpc/openapi": "catalog:",
 		"@orpc/server": "catalog:",
 		"@orpc/zod": "catalog:",

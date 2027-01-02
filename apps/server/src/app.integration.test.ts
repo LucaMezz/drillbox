@@ -1,43 +1,24 @@
-import type { AddressInfo } from "node:net";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { createApp } from "./app";
-
-// varlock reads its schema from the working directory, which is the repo root here.
-vi.mock("./env.server", () => ({ ENV: process.env }));
+import { captureOutput } from "./testing/output";
+import { newEmail, startServer, type TestServer } from "./testing/server";
 
 const origin = "http://localhost:3001";
-const email = `ada-${Date.now()}@example.com`;
-const password = "correct-horse";
-
-let baseUrl: string;
-let close: () => void;
+let server: TestServer;
 
 beforeAll(async () => {
-	const server = createApp().listen(0);
-	await new Promise((resolve) => server.once("listening", resolve));
-	baseUrl = `http://localhost:${(server.address() as AddressInfo).port}`;
-	close = () => server.close();
+	server = await startServer();
 });
-
-afterAll(() => close());
-
-function post(path: string, body: unknown, cookie = "") {
-	return fetch(`${baseUrl}${path}`, {
-		method: "POST",
-		headers: { "content-type": "application/json", origin, cookie },
-		body: JSON.stringify(body),
-	});
-}
+afterAll(() => server.close());
 
 describe("server", () => {
 	it("answers the health check", async () => {
-		const response = await fetch(`${baseUrl}/`);
+		const response = await server.client().request("/");
 		expect(await response.text()).toBe("OK");
 	});
 
 	it("allows credentials from the web origin", async () => {
-		const response = await fetch(`${baseUrl}/rpc/healthCheck`, {
+		const response = await server.client().request("/rpc/healthCheck", {
 			method: "OPTIONS",
 			headers: { origin, "access-control-request-method": "POST" },
 		});
@@ -48,23 +29,16 @@ describe("server", () => {
 	});
 
 	it("rejects private data without a session", async () => {
-		const response = await post("/api-reference/privateData", {});
+		const response = await server.client().post("/api-reference/privateData");
 		expect(response.status).toBe(401);
 	});
 
 	it("serves private data to a signed-up user", async () => {
-		const signUp = await post("/api/auth/sign-up/email", {
-			name: "Ada",
-			email,
-			password,
-		});
-		expect(signUp.status).toBe(200);
-		const cookie = signUp.headers
-			.getSetCookie()
-			.map((value) => value.split(";")[0])
-			.join("; ");
+		const client = server.client();
+		const email = newEmail();
+		expect((await client.signUp(email)).status).toBe(200);
 
-		const response = await post("/api-reference/privateData", {}, cookie);
+		const response = await client.post("/api-reference/privateData");
 
 		expect(response.status).toBe(200);
 		expect(await response.json()).toMatchObject({
@@ -74,10 +48,57 @@ describe("server", () => {
 	});
 
 	it("rejects a wrong password", async () => {
-		const response = await post("/api/auth/sign-in/email", {
-			email,
-			password: "wrong-password",
-		});
+		const email = newEmail();
+		await server.client().signUp(email);
+		const response = await server.client().signIn(email, "wrong-password");
 		expect(response.status).toBe(401);
+	});
+
+	// The bodies a page can send to another origin without asking it first.
+	it.each(["/rpc", "/api-reference"])(
+		"refuses a form sent from another origin under %s",
+		async (prefix) => {
+			const client = server.client();
+			await client.signUp(newEmail());
+			const form = new FormData();
+			form.append("data", JSON.stringify({ json: { theme: "light" } }));
+			const encoded = new Response(
+				prefix === "/rpc" ? form : new URLSearchParams({ theme: "light" }),
+			);
+			const type = encoded.headers.get("content-type") ?? "";
+			const body = await encoded.text();
+			const update = (from: string) =>
+				client.request(`${prefix}/preferences/update`, {
+					method: "POST",
+					headers: { "content-type": type, origin: from },
+					body,
+				});
+			const theme = async () => {
+				const response = await client.post("/api-reference/preferences/get");
+				return ((await response.json()) as { theme: string }).theme;
+			};
+
+			expect((await update("http://localhost:9999")).status).toBe(403);
+			expect((await update("null")).status).toBe(403);
+			expect(await theme()).toBe("dark");
+			expect((await update(origin)).status).toBe(200);
+			expect(await theme()).toBe("light");
+		},
+	);
+
+	it("keeps tokens out of the request log", async () => {
+		const output = await captureOutput(async () => {
+			const client = server.client();
+			await client.request("/api/auth/reset-password/s3cret1?callbackURL=/");
+			await client.request("/api/auth/verify-email?token=s3cret2");
+			await client.request(
+				"/api/auth/callback/home?code=s3cret3&state=s3cret4",
+			);
+		});
+
+		expect(output).toContain("/api/auth/reset-password/");
+		expect(output).toContain("/api/auth/callback/home");
+		expect(output).toContain("[Better Auth] Failed to parse state");
+		expect(output).not.toMatch(/s3cret\d/);
 	});
 });

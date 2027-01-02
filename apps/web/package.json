@@ -13,6 +13,7 @@
 		"test:e2e": "playwright test"
 	},
 	"dependencies": {
+		"@better-auth/oauth-provider": "catalog:",
 		"@drillbox/api": "workspace:*",
 		"@drillbox/ui": "workspace:*",
 		"@orpc/client": "catalog:",
@@ -26,8 +27,11 @@
 		"better-auth": "catalog:",
 		"lucide-react": "catalog:",
 		"next-themes": "catalog:",
+		"qrcode.react": "^4.2.0",
 		"react": "catalog:",
 		"react-dom": "catalog:",
+		"react-markdown": "^10.1.0",
+		"remark-gfm": "^4.0.1",
 		"sonner": "catalog:",
 		"varlock": "catalog:",
 		"zod": "catalog:"

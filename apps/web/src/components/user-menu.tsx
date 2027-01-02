@@ -9,51 +9,36 @@ import {
 	DropdownMenuTrigger,
 } from "@drillbox/ui/components/dropdown-menu";
 import { Skeleton } from "@drillbox/ui/components/skeleton";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 
+import { useSignOut } from "@/features/auth/use-sign-out";
 import { authClient } from "@/lib/auth-client";
 
 export default function UserMenu() {
 	const navigate = useNavigate();
-	const { data: session, isPending } = authClient.useSession();
+	const signOut = useSignOut();
+	const { data: session } = authClient.useSession();
 
-	if (isPending) {
-		return <Skeleton className="h-9 w-24" />;
-	}
-
-	if (!session) {
-		return (
-			<Link to="/login">
-				<Button variant="outline">Sign In</Button>
-			</Link>
-		);
-	}
+	if (!session) return <Skeleton className="h-9 w-24" />;
 
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger render={<Button variant="outline" />}>
 				{session.user.name}
 			</DropdownMenuTrigger>
-			<DropdownMenuContent className="bg-card">
+			<DropdownMenuContent align="end" className="w-56">
 				<DropdownMenuGroup>
-					<DropdownMenuLabel>My Account</DropdownMenuLabel>
+					<DropdownMenuLabel className="truncate">
+						{session.user.email}
+					</DropdownMenuLabel>
 					<DropdownMenuSeparator />
-					<DropdownMenuItem>{session.user.email}</DropdownMenuItem>
 					<DropdownMenuItem
-						variant="destructive"
-						onClick={() => {
-							authClient.signOut({
-								fetchOptions: {
-									onSuccess: () => {
-										navigate({
-											to: "/",
-										});
-									},
-								},
-							});
-						}}
+						onClick={() => navigate({ to: "/settings/account" })}
 					>
-						Sign Out
+						Settings
+					</DropdownMenuItem>
+					<DropdownMenuItem onClick={() => signOut.mutate()}>
+						Sign out
 					</DropdownMenuItem>
 				</DropdownMenuGroup>
 			</DropdownMenuContent>

@@ -1,8 +1,21 @@
 # Working in drillbox
 
 pnpm and Turborepo monorepo. `apps/web` (React, port 3001), `apps/server` (Express, port 3000),
-`apps/docs` (Starlight). `packages/api` (oRPC procedures), `auth` (Better Auth), `db` (Drizzle),
-`ui` (shadcn/ui), `config` (TypeScript config). Setup and deployment are in `README.md`.
+`apps/docs` (Starlight). `packages/core` (rules), `db` (Drizzle), `auth` (Better Auth), `api` (oRPC
+procedures), `mcp` (MCP server), `agent` (assistant), `ui` (shadcn/ui), `config` (TypeScript
+config). Setup and deployment are in `README.md`.
+
+## Layers
+
+- `core` holds domain types, services, policy and the tools. It imports `zod` only and does no I/O:
+  it declares ports, which `db` and `apps/server` implement.
+- `mcp` and `agent` import only `core`. `auth` also imports `db`. `api` imports `core` and the types
+  of `auth`.
+- `apps/server/src/services.ts` is the only place that constructs services.
+- `apps/web` holds no rules. What the configuration or a permission forbids, the server refuses,
+  whatever the page shows.
+- A tool added in `core/src/tools` appears in MCP, the assistant and its settings page.
+- Instance settings belong in `core/src/config`, `drillbox.example.yml` and `docker-compose.yml`.
 
 ## Commands
 

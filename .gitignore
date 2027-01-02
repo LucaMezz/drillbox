@@ -63,3 +63,6 @@ coverage
 .cache
 tmp
 temp
+
+# Instance configuration, which can hold secrets
+/drillbox.yml
