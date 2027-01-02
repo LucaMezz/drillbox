@@ -63,4 +63,14 @@ describe("loadInstanceConfig", () => {
 			path,
 		);
 	});
+
+	it.each([
+		["a syntax error", "smtp:\n  password: 'a' hunter2\n", /line \d+/],
+		["an unresolved alias", "smtp:\n  password: *hunter2\n", /not valid YAML/],
+	])("does not repeat the source line for %s", (_case, text, reason) => {
+		const path = write(text);
+		const load = () => loadInstanceConfig({ DRILLBOX_CONFIG_FILE: path });
+		expect(load).toThrow(reason);
+		expect(load).not.toThrow("hunter2");
+	});
 });

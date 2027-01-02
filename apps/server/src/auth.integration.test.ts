@@ -117,6 +117,12 @@ describe("sign-up switches", () => {
 			profile({ email: newEmail("corp.test") }),
 		);
 		expect(await insider.user()).not.toBeNull();
+		const unverified = server.client();
+		await unverified.signInWithSso(
+			provider,
+			profile({ email: newEmail("corp.test"), email_verified: false }),
+		);
+		expect(await unverified.user()).toBeNull();
 	});
 
 	it("auth.sso[].signUp: false admits existing accounts only", async () => {
@@ -186,6 +192,94 @@ describe("SSO", () => {
 		await squatter.linkSso(provider, profile({ email }));
 		const accounts = await squatter.request("/api/auth/list-accounts");
 		expect(await accounts.json()).toHaveLength(2);
+	});
+});
+
+describe("unlinking", () => {
+	type Account = { id: string; providerId: string };
+	type Client = ReturnType<TestServer["client"]>;
+
+	async function unlink(client: Client, providerId: string) {
+		const response = await client.request("/api/auth/list-accounts");
+		const accounts = (await response.json()) as Account[];
+		const accountId = accounts.find(
+			(account) => account.providerId === providerId,
+		)?.id;
+		return client.post("/api/auth/unlink-account", { accountId });
+	}
+
+	/** Has a password and the "home" provider. */
+	async function linkedPerson(server: TestServer) {
+		const person = profile();
+		const client = server.client();
+		await client.signUp(person.email);
+		await client.linkSso(provider, person);
+		return person;
+	}
+
+	it("is refused when only a password would remain and passwords are off", async () => {
+		const open = await start({ auth: { sso: [provider.config()] } });
+		const person = await linkedPerson(open);
+		const server = await start({
+			auth: { password: { enabled: false }, sso: [provider.config()] },
+		});
+		const client = server.client();
+		await client.signInWithSso(provider, person);
+
+		expect((await unlink(client, "home")).status).toBe(400);
+		expect((await unlink(client, "credential")).status).toBe(200);
+	});
+
+	it("is refused when only a removed provider would remain", async () => {
+		const open = await start({ auth: { sso: [provider.config()] } });
+		const person = await linkedPerson(open);
+		const server = await start();
+		const client = server.client();
+		await client.signIn(person.email);
+
+		expect((await unlink(client, "credential")).status).toBe(400);
+		expect((await unlink(client, "home")).status).toBe(200);
+	});
+});
+
+describe("provider tokens", () => {
+	it("are encrypted in the database", async () => {
+		const server = await start({ auth: { sso: [provider.config()] } });
+		const person = profile();
+		await server.client().signInWithSso(provider, person);
+
+		const { rows } = await server.services.db.$client.query(
+			"select access_token from account where account_id = $1",
+			[person.sub],
+		);
+
+		expect(rows).toEqual([{ access_token: expect.any(String) }]);
+		expect(rows[0].access_token).not.toContain("access-token");
+	});
+});
+
+describe("trustedProxies", () => {
+	// What nginx sends for a visitor behind a proxy at 10.0.0.2 who forged a hop.
+	const headers = {
+		origin: "http://localhost:3001",
+		"x-real-ip": "10.0.0.2",
+		"x-forwarded-for": "1.1.1.1, 203.0.113.7, 10.0.0.2",
+	};
+
+	it.each([
+		["nginx's own view without it", [], "10.0.0.2"],
+		["the address the proxy reported", ["10.0.0.0/24"], "203.0.113.7"],
+	])("uses %s", async (_case, trustedProxies, expected) => {
+		const server = await start({ trustedProxies });
+		const client = server.client();
+		await client.request("/api/auth/sign-up/email", {
+			method: "POST",
+			headers,
+			body: JSON.stringify({ name: "Ada", email: newEmail(), password }),
+		});
+
+		const sessions = await client.request("/api/auth/list-sessions");
+		expect(await sessions.json()).toMatchObject([{ ipAddress: expected }]);
 	});
 });
 
@@ -315,11 +409,9 @@ describe("auth.admin", () => {
 			auth: { admin, signUp: { enabled: false } },
 		});
 
-		await ensureAdmin(server.services, admin);
-		await ensureAdmin(server.services, {
-			...admin,
-			password: "changed-in-config",
-		});
+		expect(await ensureAdmin(server.services, admin)).toBe(true);
+		const changed = { ...admin, password: "changed-in-config" };
+		expect(await ensureAdmin(server.services, changed)).toBe(false);
 
 		const client = server.client();
 		expect((await client.signIn(admin.email)).status).toBe(200);

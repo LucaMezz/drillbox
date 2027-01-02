@@ -63,6 +63,7 @@ services:
       DRILLBOX_ADMIN_NAME: ${DRILLBOX_ADMIN_NAME:-}
       DRILLBOX_ADMIN_EMAIL: ${DRILLBOX_ADMIN_EMAIL:-}
       DRILLBOX_ADMIN_PASSWORD: ${DRILLBOX_ADMIN_PASSWORD:-}
+      DRILLBOX_TRUSTED_PROXIES: ${DRILLBOX_TRUSTED_PROXIES:-}
       DRILLBOX_ACCOUNT_DELETION: ${DRILLBOX_ACCOUNT_DELETION:-}
       DRILLBOX_MCP: ${DRILLBOX_MCP:-}
       SMTP_HOST: ${SMTP_HOST:-}
@@ -107,7 +108,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - drillbox_postgres_data:/var/lib/postgresql
     healthcheck:

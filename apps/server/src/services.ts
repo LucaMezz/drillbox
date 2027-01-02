@@ -35,13 +35,16 @@ export function createServices({
 	mailer,
 }: ServicesOptions) {
 	const db = createDb({ DATABASE_URL: databaseUrl });
+	const trustedOrigins = [publicUrl, webOrigin].map(
+		(url) => new URL(url).origin,
+	);
 	const auth = createAuth({
 		config,
 		database: db,
 		mailer,
 		secret,
 		publicUrl,
-		trustedOrigins: [webOrigin],
+		trustedOrigins,
 	});
 	const preferences = new PreferencesService(
 		new DrizzlePreferencesRepository(db),
@@ -60,7 +63,7 @@ export function createServices({
 		accessKeys,
 		assistant: null,
 	};
-	return { config, db, auth, tools, api, webOrigin };
+	return { config, db, auth, tools, api, webOrigin, trustedOrigins };
 }
 
 export type Services = ReturnType<typeof createServices>;

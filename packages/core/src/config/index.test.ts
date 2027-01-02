@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { ConfigError } from "../errors";
 import {
 	canCreateAccount,
+	configWarnings,
+	isUsableSignInMethod,
 	parseInstanceConfig,
 	publicInstanceConfig,
 } from "./index";
@@ -42,6 +44,7 @@ describe("parseInstanceConfig", () => {
 				sessionDays: 7,
 				sso: [],
 			},
+			trustedProxies: [],
 			account: { allowDeletion: true },
 			mcp: { enabled: true },
 		});
@@ -73,6 +76,7 @@ describe("parseInstanceConfig", () => {
 			SMTP_PASSWORD: "mail-pass",
 			SMTP_FROM: "drillbox@example.com",
 			DRILLBOX_MCP: "false",
+			DRILLBOX_TRUSTED_PROXIES: "10.0.0.2",
 			ASSISTANT_BASE_URL: "http://ollama:11434/v1",
 			ASSISTANT_API_KEY: "key",
 			ASSISTANT_MODEL: "qwen3",
@@ -109,6 +113,7 @@ describe("parseInstanceConfig", () => {
 				from: "drillbox@example.com",
 			},
 			mcp: { enabled: false },
+			trustedProxies: ["10.0.0.2"],
 			assistant: {
 				baseUrl: "http://ollama:11434/v1",
 				apiKey: "key",
@@ -350,5 +355,74 @@ describe("canCreateAccount", () => {
 			expect(canCreateAccount(config, { ...sso, email })).toBe(false);
 			expect(canCreateAccount(config, { email })).toBe(false);
 		}
+	});
+
+	it("needs the provider to have verified an email held to the domain list", () => {
+		const auth = {
+			signUp: { allowedEmailDomains: ["example.com"] },
+			sso: [provider],
+		};
+		const config = parse({ auth });
+		expect(canCreateAccount(config, sso)).toBe(false);
+		expect(canCreateAccount(config, { ...sso, emailVerified: false })).toBe(
+			false,
+		);
+		expect(canCreateAccount(config, { ...sso, emailVerified: true })).toBe(
+			true,
+		);
+		const open = parse({ auth: { sso: [provider] } });
+		expect(canCreateAccount(open, { ...sso, emailVerified: false })).toBe(true);
+	});
+});
+
+describe("isUsableSignInMethod", () => {
+	it("counts a password only while password login is on", () => {
+		const off = { password: { enabled: false }, sso: [provider] };
+		expect(isUsableSignInMethod(parse({}), "credential")).toBe(true);
+		expect(isUsableSignInMethod(parse({ auth: off }), "credential")).toBe(
+			false,
+		);
+	});
+
+	it("counts a provider only while it is configured", () => {
+		const config = parse({ auth: { sso: [provider] } });
+		expect(isUsableSignInMethod(config, "authelia")).toBe(true);
+		expect(isUsableSignInMethod(config, "removed")).toBe(false);
+	});
+});
+
+describe("configWarnings", () => {
+	const signUp = { allowedEmailDomains: ["example.com"] };
+
+	it("warns that an unverified password sign-up can claim any address", () => {
+		expect(configWarnings(parse({ auth: { signUp } }))).toEqual([
+			expect.stringContaining("auth.signUp.allowedEmailDomains"),
+		]);
+	});
+
+	it.each([
+		["no domain list", {}],
+		[
+			"verified emails",
+			{ auth: { signUp, requireEmailVerification: true }, smtp },
+		],
+		["no password sign-up", { auth: { signUp, password: { signUp: false } } }],
+	])("stays quiet with %s", (_case, file) => {
+		expect(configWarnings(parse(file))).toEqual([]);
+	});
+});
+
+describe("trustedProxies", () => {
+	it("takes addresses and ranges, from the file or a comma list", () => {
+		const list = ["192.168.1.2", "172.18.0.0/16", "fd00::/8"];
+		expect(parse({}).trustedProxies).toEqual([]);
+		expect(parse({ trustedProxies: list }).trustedProxies).toEqual(list);
+		expect(
+			parse({}, { DRILLBOX_TRUSTED_PROXIES: list.join(", ") }).trustedProxies,
+		).toEqual(list);
+	});
+
+	it.each(["proxy.local", "10.0.0.0/33"])("rejects %s", (entry) => {
+		expect(() => parse({ trustedProxies: [entry] })).toThrow("trustedProxies");
 	});
 });

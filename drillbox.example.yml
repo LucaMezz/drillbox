@@ -15,7 +15,10 @@ auth:
 
   signUp:
     enabled: true # DRILLBOX_SIGNUP. false blocks every new account, SSO included.
-    allowedEmailDomains: [] # DRILLBOX_ALLOWED_EMAIL_DOMAINS, as a,b. Empty allows any.
+    # DRILLBOX_ALLOWED_EMAIL_DOMAINS, as a,b. Empty allows any. SSO providers must report the email
+    # as verified. A password sign-up can claim any address in these domains unless
+    # requireEmailVerification is on, so without it this does not keep outsiders out.
+    allowedEmailDomains: []
 
   requireEmailVerification: false # DRILLBOX_REQUIRE_EMAIL_VERIFICATION. Needs smtp.
   sessionDays: 7 # DRILLBOX_SESSION_DAYS
@@ -37,6 +40,12 @@ auth:
   #   name: Admin # DRILLBOX_ADMIN_NAME
   #   email: admin@example.com # DRILLBOX_ADMIN_EMAIL
   #   password: ${ADMIN_PASSWORD} # DRILLBOX_ADMIN_PASSWORD
+
+# DRILLBOX_TRUSTED_PROXIES, as a,b. The addresses or CIDR ranges of reverse proxies in front of
+# drillbox, as its web container sees them. Sign-in attempts are limited per visitor address. Without
+# this, everyone behind your proxy shares one limit. The proxy must append to or replace
+# X-Forwarded-For. Do not include addresses of visitors, who could then forge theirs.
+trustedProxies: []
 
 account:
   allowDeletion: true # DRILLBOX_ACCOUNT_DELETION

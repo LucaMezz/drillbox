@@ -28,6 +28,15 @@ const domain = z
 	.transform((value) => value.replace(/^@/, ""))
 	.pipe(z.string().min(1));
 
+const proxy = z
+	.string()
+	.trim()
+	.pipe(
+		z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()], {
+			error: "use IP addresses or CIDR ranges",
+		}),
+	);
+
 const ssoProvider = z.strictObject({
 	// Part of the callback URL. Better Auth calls password accounts "credential".
 	id: z
@@ -88,6 +97,8 @@ export const instanceConfigSchema = z
 					.optional(),
 			})
 			.prefault({}),
+		/** Reverse proxies in front of drillbox whose X-Forwarded-For is believed. */
+		trustedProxies: z.array(proxy).default([]),
 		account: z.strictObject({ allowDeletion: flag.default(true) }).prefault({}),
 		smtp: smtp.optional(),
 		mcp: z.strictObject({ enabled: flag.default(true) }).prefault({}),

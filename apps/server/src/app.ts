@@ -12,17 +12,23 @@ import {
 } from "evlog/better-auth";
 import { evlog, useLogger } from "evlog/express";
 import { createFsDrain } from "evlog/fs";
-import express from "express";
+import express, { type RequestHandler } from "express";
 
 import { createContext } from "./context";
 import type { Services } from "./services";
 
 initLogger({
 	env: { service: "drillbox-server" },
+	redact: {
+		patterns: [
+			/(?<=\/reset-password\/)[^/?#\s"]+/g,
+			/(?<=[?&](?:token|code|state)=)[^&#\s"]+/g,
+		],
+	},
 });
 
 export function createApp(services: Services) {
-	const { auth, webOrigin } = services;
+	const { auth, trustedOrigins, webOrigin } = services;
 	const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 		exclude: ["/api/auth/**"],
 		maskEmail: true,
@@ -67,6 +73,7 @@ export function createApp(services: Services) {
 		],
 	});
 
+	app.use(["/rpc", "/api-reference"], refuseOtherOrigins(trustedOrigins));
 	app.use(async (req, res, next) => {
 		const rpcResult = await rpcHandler.handle(req, res, {
 			prefix: "/rpc",
@@ -90,4 +97,21 @@ export function createApp(services: Services) {
 	});
 
 	return app;
+}
+
+/**
+ * Cookies go along with requests from other ports of this host, and oRPC reads
+ * form bodies, which a page may send without asking first. Requests without an
+ * Origin header do not come from another page.
+ */
+function refuseOtherOrigins(trustedOrigins: string[]): RequestHandler {
+	return (req, res, next) => {
+		const { origin } = req.headers;
+		const reads = ["GET", "HEAD", "OPTIONS"].includes(req.method);
+		if (reads || origin === undefined || trustedOrigins.includes(origin)) {
+			next();
+			return;
+		}
+		res.status(403).json({ message: "Origin not allowed" });
+	};
 }

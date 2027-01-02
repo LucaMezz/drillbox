@@ -2,12 +2,18 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import {
 	canCreateAccount,
 	type InstanceConfig,
+	isUsableSignInMethod,
 	publicInstanceConfig,
 } from "@drillbox/core/config";
 import type { Mail, Mailer } from "@drillbox/core/mail";
 import type { Database } from "@drillbox/db";
 import * as schema from "@drillbox/db/schema/auth";
 import { betterAuth } from "better-auth";
+import {
+	APIError,
+	createAuthMiddleware,
+	getSessionFromCtx,
+} from "better-auth/api";
 import { genericOAuth, twoFactor } from "better-auth/plugins";
 
 const daySeconds = 24 * 60 * 60;
@@ -31,7 +37,7 @@ export function createAuth({
 	publicUrl,
 	trustedOrigins,
 }: AuthOptions) {
-	const { auth, account } = config;
+	const { auth, account, trustedProxies } = config;
 	const sessionSeconds = auth.sessionDays * daySeconds;
 	const send = mailer && ((mail: Mail) => sendInBackground(mailer, mail));
 
@@ -84,6 +90,7 @@ export function createAuth({
 				if (source.action !== "create-user") return;
 				const allowed = canCreateAccount(config, {
 					email: user.email ?? "",
+					emailVerified: user.emailVerified,
 					ssoProviderId: source.oauth?.providerId,
 				});
 				if (allowed) return;
@@ -93,6 +100,28 @@ export function createAuth({
 				};
 			},
 		},
+		// Better Auth counts every linked account, even one that no longer works.
+		hooks: {
+			before: createAuthMiddleware(async (ctx) => {
+				if (ctx.path !== "/unlink-account") return;
+				const session = await getSessionFromCtx(ctx);
+				if (!session) return;
+				const accounts = await ctx.context.internalAdapter.findAccounts(
+					session.user.id,
+				);
+				const canStillSignIn = accounts.some(
+					({ id, providerId }) =>
+						id !== ctx.body?.accountId &&
+						isUsableSignInMethod(config, providerId),
+				);
+				if (canStillSignIn) return;
+				throw new APIError("BAD_REQUEST", {
+					code: "NO_SIGN_IN_METHOD_LEFT",
+					message: "Unlinking this would leave no way to sign in",
+				});
+			}),
+		},
+		account: { encryptOAuthTokens: true },
 		session: {
 			expiresIn: sessionSeconds,
 			updateAge: Math.min(daySeconds, sessionSeconds / 2),
@@ -100,7 +129,14 @@ export function createAuth({
 		advanced: {
 			// Browsers drop Secure cookies on plain HTTP, except on localhost.
 			useSecureCookies: new URL(publicUrl).protocol === "https:",
+			// nginx sets X-Real-IP to the address that connected to it, and appends
+			// that address to X-Forwarded-For, which the client may have started.
+			ipAddress:
+				trustedProxies.length === 0
+					? { ipAddressHeaders: ["x-real-ip"] }
+					: { ipAddressHeaders: ["x-forwarded-for"], trustedProxies },
 		},
+		logger: { log: logWithoutDetails },
 		plugins: [
 			twoFactor(),
 			genericOAuth({
@@ -123,6 +159,19 @@ function sendInBackground(mailer: Mailer, mail: Mail) {
 	mailer.send(mail).catch((error) => {
 		console.error(`Could not send "${mail.subject}"`, error);
 	});
+}
+
+/** Error details are left out: Better Auth puts OAuth state values in them. */
+function logWithoutDetails(
+	level: "debug" | "info" | "success" | "warn" | "error",
+	message: string,
+	...details: unknown[]
+) {
+	const causes = details.flatMap((detail) =>
+		detail instanceof Error ? [detail.stack ?? detail.message] : [],
+	);
+	const method = level === "error" || level === "warn" ? level : "info";
+	console[method](["[Better Auth]", message, ...causes].join(" "));
 }
 
 export type Auth = ReturnType<typeof createAuth>;

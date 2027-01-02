@@ -154,7 +154,13 @@ Docker Compose builds and runs the web app, the server and PostgreSQL:
 `http://192.168.1.20:3001`. It defaults to `http://localhost:3001`, and signing in from any other
 address is refused. Rebuild the web image after changing it.
 
-Only the web container publishes a port. It passes API requests on to the server.
+Only the web container can be reached from other machines. It passes API requests on to the server.
+PostgreSQL is published on `127.0.0.1:5432`, for development on the host.
+
+Behind a reverse proxy, such as one that adds HTTPS, set `DRILLBOX_TRUSTED_PROXIES` to its address or
+CIDR range as the web container sees it. The container's log shows that address on each request. For
+a proxy on the Docker host it is usually the gateway of the Compose network. Otherwise all visitors
+share one sign-in limit.
 
 ### Configuring an instance
 
