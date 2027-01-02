@@ -16,12 +16,14 @@ export interface UserDirectory {
 }
 
 // Tool permissions are left out, or a tool could switch itself on.
-const updatePreferencesInput = preferencesPatchSchema.extend({
-	assistant: preferencesPatchSchema.shape.assistant
-		.unwrap()
-		.omit({ tools: true })
-		.optional(),
-});
+const updatePreferencesInput = preferencesPatchSchema
+	.extend({
+		assistant: preferencesPatchSchema.shape.assistant
+			.unwrap()
+			.omit({ tools: true })
+			.optional(),
+	})
+	.describe("Send only the fields to change.");
 
 export function accountTools({
 	users,
@@ -53,8 +55,7 @@ export function accountTools({
 		},
 		{
 			name: "update_preferences",
-			description:
-				"Change the user's theme, editor or assistant preferences. Send only the fields to change.",
+			description: "Change the user's theme, editor or assistant preferences.",
 			access: "write",
 			inputSchema: updatePreferencesInput,
 			run: (input, { userId }) =>

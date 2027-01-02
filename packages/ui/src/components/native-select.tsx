@@ -6,7 +6,7 @@ function NativeSelect({ className, ...props }: React.ComponentProps<"select">) {
 	return (
 		<div
 			data-slot="native-select-wrapper"
-			className={cn("relative w-full sm:w-44", className)}
+			className={cn("relative w-full shrink-0 sm:w-44", className)}
 		>
 			<select
 				data-slot="native-select"
