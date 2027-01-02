@@ -39,18 +39,51 @@ export function publicInstanceConfig({
 /**
  * Whether someone may create an account, with a password or, when
  * `ssoProviderId` is given, through that provider. The configured admin is
- * exempt, so do not ask for it.
+ * exempt, so do not ask for it. With a domain list, a provider must have
+ * verified the email, or anyone could claim an address in an allowed domain.
  */
 export function canCreateAccount(
 	{ auth }: InstanceConfig,
-	{ email, ssoProviderId }: { email: string; ssoProviderId?: string },
+	{
+		email,
+		emailVerified = false,
+		ssoProviderId,
+	}: {
+		email: string;
+		emailVerified?: boolean | undefined;
+		ssoProviderId?: string | undefined;
+	},
 ): boolean {
 	const methodAllowed =
 		ssoProviderId === undefined
 			? passwordSignUpAllowed(auth)
 			: auth.signUp.enabled &&
-				auth.sso.some(({ id, signUp }) => id === ssoProviderId && signUp);
+				auth.sso.some(({ id, signUp }) => id === ssoProviderId && signUp) &&
+				(emailVerified || auth.signUp.allowedEmailDomains.length === 0);
 	return methodAllowed && emailAllowed(auth, email);
+}
+
+/** Whether a linked account still lets its owner sign in. */
+export function isUsableSignInMethod(
+	{ auth }: InstanceConfig,
+	providerId: string,
+): boolean {
+	return providerId === "credential"
+		? auth.password.enabled
+		: auth.sso.some(({ id }) => id === providerId);
+}
+
+/** Settings that are valid but probably weaker than they look. */
+export function configWarnings({ auth }: InstanceConfig): string[] {
+	const unprovenDomains =
+		auth.signUp.allowedEmailDomains.length > 0 &&
+		passwordSignUpAllowed(auth) &&
+		!auth.requireEmailVerification;
+	return unprovenDomains
+		? [
+				"auth.signUp.allowedEmailDomains does not stop outsiders: anyone can sign up with a password and an address in those domains that is not theirs. Turn on auth.requireEmailVerification or turn off auth.password.signUp.",
+			]
+		: [];
 }
 
 function passwordSignUpAllowed({ password, signUp }: InstanceConfig["auth"]) {

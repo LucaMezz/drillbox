@@ -15,6 +15,7 @@ const variables: Record<string, string> = {
 	"auth.admin.name": "DRILLBOX_ADMIN_NAME",
 	"auth.admin.email": "DRILLBOX_ADMIN_EMAIL",
 	"auth.admin.password": "DRILLBOX_ADMIN_PASSWORD",
+	trustedProxies: "DRILLBOX_TRUSTED_PROXIES",
 	"account.allowDeletion": "DRILLBOX_ACCOUNT_DELETION",
 	"smtp.host": "SMTP_HOST",
 	"smtp.port": "SMTP_PORT",
@@ -27,6 +28,8 @@ const variables: Record<string, string> = {
 	"assistant.apiKey": "ASSISTANT_API_KEY",
 	"assistant.model": "ASSISTANT_MODEL",
 };
+
+const listSettings = ["auth.signUp.allowedEmailDomains", "trustedProxies"];
 
 const ssoVariables: Record<string, string> = {
 	id: "DRILLBOX_SSO_ID",
@@ -112,15 +115,15 @@ function expand(
 }
 
 function settingOf(path: string, text: string): unknown {
-	if (path !== "auth.signUp.allowedEmailDomains") return text;
-	const domains = text.split(",").filter((domain) => domain.trim() !== "");
-	if (domains.length === 0) {
+	if (!listSettings.includes(path)) return text;
+	const items = text.split(",").filter((item) => item.trim() !== "");
+	if (path === "auth.signUp.allowedEmailDomains" && items.length === 0) {
 		// An empty list would mean any domain.
 		throw new ConfigError(
 			`Invalid configuration:\n- ${path} (from ${variables[path]}): no domain given`,
 		);
 	}
-	return domains;
+	return items;
 }
 
 /** Leaves a parent of the wrong type alone, for the schema to report. */

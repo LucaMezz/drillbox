@@ -9,7 +9,7 @@ services:
         - web_env
         - server_env
       args:
-        VITE_SERVER_URL: http://localhost:3000
+        VITE_SERVER_URL: ${DRILLBOX_PUBLIC_URL:-http://localhost:3001}
     init: true
     ports:
       - "3001:80"
@@ -35,14 +35,54 @@ services:
         - web_env
         - server_env
     init: true
-    ports:
-      - "3000:3000"
+    # Reached through the web container only, which reports the client's address.
+    expose:
+      - "3000"
     env_file:
       - path: apps/server/.env
         required: false
+    # Settings come from a .env file beside this one. An empty value counts as unset.
     environment:
-      CORS_ORIGIN: http://localhost:3001
+      BETTER_AUTH_URL: ${DRILLBOX_PUBLIC_URL:-http://localhost:3001}
+      CORS_ORIGIN: ${DRILLBOX_PUBLIC_URL:-http://localhost:3001}
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@postgres:5432/drillbox
+      DRILLBOX_CONFIG_FILE: /etc/drillbox/drillbox.yml
+      DRILLBOX_PASSWORD_LOGIN: ${DRILLBOX_PASSWORD_LOGIN:-}
+      DRILLBOX_PASSWORD_SIGNUP: ${DRILLBOX_PASSWORD_SIGNUP:-}
+      DRILLBOX_PASSWORD_MIN_LENGTH: ${DRILLBOX_PASSWORD_MIN_LENGTH:-}
+      DRILLBOX_SIGNUP: ${DRILLBOX_SIGNUP:-}
+      DRILLBOX_ALLOWED_EMAIL_DOMAINS: ${DRILLBOX_ALLOWED_EMAIL_DOMAINS:-}
+      DRILLBOX_REQUIRE_EMAIL_VERIFICATION: ${DRILLBOX_REQUIRE_EMAIL_VERIFICATION:-}
+      DRILLBOX_SESSION_DAYS: ${DRILLBOX_SESSION_DAYS:-}
+      DRILLBOX_SSO_ID: ${DRILLBOX_SSO_ID:-}
+      DRILLBOX_SSO_NAME: ${DRILLBOX_SSO_NAME:-}
+      DRILLBOX_SSO_ISSUER: ${DRILLBOX_SSO_ISSUER:-}
+      DRILLBOX_SSO_CLIENT_ID: ${DRILLBOX_SSO_CLIENT_ID:-}
+      DRILLBOX_SSO_CLIENT_SECRET: ${DRILLBOX_SSO_CLIENT_SECRET:-}
+      DRILLBOX_SSO_SIGNUP: ${DRILLBOX_SSO_SIGNUP:-}
+      DRILLBOX_ADMIN_NAME: ${DRILLBOX_ADMIN_NAME:-}
+      DRILLBOX_ADMIN_EMAIL: ${DRILLBOX_ADMIN_EMAIL:-}
+      DRILLBOX_ADMIN_PASSWORD: ${DRILLBOX_ADMIN_PASSWORD:-}
+      DRILLBOX_TRUSTED_PROXIES: ${DRILLBOX_TRUSTED_PROXIES:-}
+      DRILLBOX_ACCOUNT_DELETION: ${DRILLBOX_ACCOUNT_DELETION:-}
+      DRILLBOX_MCP: ${DRILLBOX_MCP:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      ASSISTANT_BASE_URL: ${ASSISTANT_BASE_URL:-}
+      ASSISTANT_API_KEY: ${ASSISTANT_API_KEY:-}
+      ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
+    volumes:
+      # Set DRILLBOX_CONFIG_FILE=./drillbox.yml to use a file. See drillbox.example.yml.
+      - type: bind
+        source: ${DRILLBOX_CONFIG_FILE:-/dev/null}
+        target: /etc/drillbox/drillbox.yml
+        read_only: true
+        bind:
+          create_host_path: false
     healthcheck:
       test:
         [
@@ -68,7 +108,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - drillbox_postgres_data:/var/lib/postgresql
     healthcheck:
