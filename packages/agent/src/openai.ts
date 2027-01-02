@@ -45,6 +45,7 @@ export class OpenAiCompatibleProvider implements LlmProvider {
 		system,
 		messages,
 		tools,
+		signal,
 	}: Parameters<LlmProvider["complete"]>[0]) {
 		const { baseUrl, apiKey, model } = this.options;
 		const response = await this.fetch(
@@ -64,7 +65,7 @@ export class OpenAiCompatibleProvider implements LlmProvider {
 					// Some servers reject an empty list.
 					...(tools.length > 0 && { tools: tools.map(toWireTool) }),
 				}),
-				signal: AbortSignal.timeout(timeoutInMs),
+				signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutInMs)]),
 			},
 		);
 		if (!response.ok) {

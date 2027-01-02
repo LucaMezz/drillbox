@@ -6,5 +6,7 @@ export interface LlmProvider {
 		system: string;
 		messages: ChatMessage[];
 		tools: Tool[];
+		/** Aborts when nobody waits for the answer any more. */
+		signal: AbortSignal;
 	}): Promise<{ content: string; toolCalls: ToolCall[] }>;
 }

@@ -28,19 +28,40 @@ const declined = JSON.stringify({
 	error: "The user did not approve this call",
 });
 
+type Limits = {
+	maxSteps?: number;
+	timeLimitInMs?: number;
+	onError?: (error: unknown) => void;
+};
+
+// nginx gives up on a request after 300 seconds, and the work done would be lost.
+const defaultTimeLimitInMs = 240_000;
+
 type Permissions = Preferences["assistant"]["tools"];
 
 export class Agent implements Assistant {
+	private readonly maxSteps: number;
+	private readonly timeLimitInMs: number;
+	private readonly onError: (error: unknown) => void;
+
 	constructor(
 		private readonly llm: LlmProvider,
 		private readonly registry: ToolRegistry,
 		private readonly preferences: PreferencesService,
-		private readonly maxSteps = 8,
-		private readonly onError: (error: unknown) => void = console.error,
-	) {}
+		{
+			maxSteps = 8,
+			timeLimitInMs = defaultTimeLimitInMs,
+			onError = console.error,
+		}: Limits = {},
+	) {
+		this.maxSteps = maxSteps;
+		this.timeLimitInMs = timeLimitInMs;
+		this.onError = onError;
+	}
 
 	/** Returns the whole conversation: send it back, with `approved`, to answer pending calls. */
 	async chat({ userId, messages, approved }: Parameters<Assistant["chat"]>[0]) {
+		const deadline = AbortSignal.timeout(this.timeLimitInMs);
 		const { assistant } = await this.preferences.get(userId);
 		const permissions = assistant.tools;
 		const system = `You are the assistant in drillbox, a coding practice app. ${hintStyles[assistant.hints]}`;
@@ -59,11 +80,18 @@ export class Agent implements Assistant {
 		}
 
 		for (let step = 0; step < this.maxSteps; step++) {
-			const reply = await this.llm.complete({
-				system,
-				messages: [...transcript],
-				tools: this.registry.list({ permissions }),
-			});
+			const reply = await this.llm
+				.complete({
+					system,
+					messages: [...transcript],
+					tools: this.registry.list({ permissions }),
+					signal: deadline,
+				})
+				.catch((error) => {
+					if (deadline.aborted) return null;
+					throw error;
+				});
+			if (!reply) return stopped(transcript, "I ran out of time.");
 			const toolCalls = withUniqueIds(reply.toolCalls, transcript);
 			transcript.push({
 				role: "assistant",
@@ -82,11 +110,7 @@ export class Agent implements Assistant {
 			if (pending.length > 0) return { messages: transcript, pending };
 		}
 
-		transcript.push({
-			role: "assistant",
-			content: `I stopped after ${this.maxSteps} steps. Ask me to continue if you want more.`,
-		});
-		return { messages: transcript, pending: [] };
+		return stopped(transcript, `I stopped after ${this.maxSteps} steps.`);
 	}
 
 	/** Runs what may run now, one at a time, and returns the rest as pending. */
@@ -149,6 +173,15 @@ export class Agent implements Assistant {
 			return JSON.stringify({ error: "The tool failed" });
 		}
 	}
+}
+
+/** Ends a turn early, keeping the results of the tools that already ran. */
+function stopped(transcript: ChatMessage[], reason: string) {
+	const content = `${reason} Ask me to continue if you want more.`;
+	return {
+		messages: [...transcript, { role: "assistant" as const, content }],
+		pending: [],
+	};
 }
 
 /**

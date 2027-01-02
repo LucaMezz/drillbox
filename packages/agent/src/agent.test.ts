@@ -53,17 +53,17 @@ const look: ToolCall = { id: "c1", name: "look", input: {} };
 const save: ToolCall = { id: "c2", name: "save", input: { value: "x" } };
 const hello: ChatMessage = { role: "user", content: "Hi" };
 
-function setUp(replies: Reply[], maxSteps?: number) {
+function setUp(
+	replies: Reply[],
+	limits: { maxSteps?: number; timeLimitInMs?: number } = {},
+) {
 	const complete = vi.fn<LlmProvider["complete"]>(
 		async () => replies.shift() ?? say("done"),
 	);
-	const agent = new Agent(
-		{ complete },
-		new ToolRegistry(tools),
-		preferences,
-		maxSteps,
+	const agent = new Agent({ complete }, new ToolRegistry(tools), preferences, {
+		...limits,
 		onError,
-	);
+	});
 	const chat = (messages: ChatMessage[] = [hello], approved: string[] = []) =>
 		agent.chat({ userId: "ada", messages, approved });
 	return { chat, complete };
@@ -104,7 +104,7 @@ describe("the loop", () => {
 	it("stops after the step limit", async () => {
 		const { chat, complete } = setUp(
 			Array.from({ length: 20 }, () => ask(look)),
-			3,
+			{ maxSteps: 3 },
 		);
 
 		const { messages } = await chat();
@@ -124,6 +124,35 @@ describe("the loop", () => {
 		await chat();
 
 		expect(complete).toHaveBeenCalledTimes(8);
+	});
+
+	it("keeps what it did when the time runs out", async () => {
+		const { chat, complete } = setUp([ask(look)], { timeLimitInMs: 20 });
+		const answer = complete.getMockImplementation();
+		complete.mockImplementation(async (request) => {
+			if (complete.mock.calls.length === 1 && answer) return answer(request);
+			return new Promise((_resolve, reject) => {
+				request.signal.addEventListener("abort", () =>
+					reject(request.signal.reason),
+				);
+			});
+		});
+
+		const { messages, pending } = await chat();
+
+		expect(pending).toEqual([]);
+		expect(results(messages)).toEqual([["c1", { owner: "ada" }]]);
+		expect(messages.at(-1)).toMatchObject({
+			role: "assistant",
+			content: expect.stringContaining("ran out of time"),
+		});
+	});
+
+	it("passes on a failure of the model within the time", async () => {
+		const { chat, complete } = setUp([]);
+		complete.mockRejectedValue(new Error("model down"));
+
+		await expect(chat()).rejects.toThrow("model down");
 	});
 
 	it("gives every call its own id", async () => {

@@ -12,7 +12,12 @@ const tool: Tool = {
 	run: async () => null,
 };
 
-const empty = { system: "Be brief.", messages: [], tools: [] };
+const empty = {
+	system: "Be brief.",
+	messages: [],
+	tools: [],
+	signal: new AbortController().signal,
+};
 
 function setUp(message: object, apiKey?: string, status = 200) {
 	const fetch = vi.fn<typeof globalThis.fetch>(async () =>
@@ -30,15 +35,27 @@ function setUp(message: object, apiKey?: string, status = 200) {
 			body: JSON.parse(String(init?.body)),
 		};
 	};
-	return { provider, sent };
+	return { provider, fetch, sent };
 }
 
 describe("the request", () => {
+	it("stops when the caller does", async () => {
+		const { provider, fetch } = setUp({ content: "ok" });
+		const caller = new AbortController();
+
+		await provider.complete({ ...empty, signal: caller.signal });
+		const signal = fetch.mock.calls[0]?.[1]?.signal;
+		expect(signal?.aborted).toBe(false);
+		caller.abort();
+
+		expect(signal?.aborted).toBe(true);
+	});
+
 	it("sends the conversation and the tools", async () => {
 		const { provider, sent } = setUp({ content: "ok" }, "sk-test");
 
 		await provider.complete({
-			system: "Be brief.",
+			...empty,
 			tools: [tool],
 			messages: [
 				{ role: "user", content: "Hi" },
