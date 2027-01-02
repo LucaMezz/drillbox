@@ -12,7 +12,7 @@ export const accessKey = {
 	id: "key-1",
 	name: "Laptop",
 	prefix: "dbx_abcd",
-	scopes: ["read"],
+	permissions: { profile: ["read"] },
 	createdAt: new Date("2027-01-01T12:00:00Z"),
 	lastUsedAt: null,
 	expiresAt: null,

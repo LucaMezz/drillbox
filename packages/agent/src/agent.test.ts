@@ -20,6 +20,7 @@ const tools: Tool[] = [
 	{
 		name: "look",
 		description: "Look.",
+		resource: "profile",
 		access: "read",
 		inputSchema: z.object({}),
 		run: read,
@@ -27,6 +28,7 @@ const tools: Tool[] = [
 	{
 		name: "save",
 		description: "Save.",
+		resource: "preferences",
 		access: "write",
 		inputSchema: z.object({ value: z.string() }),
 		run: write,

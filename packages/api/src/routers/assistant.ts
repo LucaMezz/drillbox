@@ -1,4 +1,4 @@
-import { scopeSchema } from "@drillbox/core/access-keys";
+import { accessSchema } from "@drillbox/core/access-keys";
 import { chatMessageSchema, toolCallSchema } from "@drillbox/core/assistant";
 import { toolPermissionSchema } from "@drillbox/core/preferences";
 import { permissionFor } from "@drillbox/core/tools";
@@ -37,14 +37,13 @@ export const assistantRouter = {
 			return assistant.chat({ userId, ...input });
 		}),
 
-	/** Connected apps obey these permissions too, so this needs no assistant. */
 	tools: protectedProcedure
 		.output(
 			z.array(
 				z.object({
 					name: z.string(),
 					description: z.string(),
-					access: scopeSchema,
+					access: accessSchema,
 					permission: toolPermissionSchema,
 				}),
 			),

@@ -11,7 +11,7 @@ export class ConfigError extends DomainError {}
 /** The thing does not exist, or belongs to someone else. */
 export class NotFoundError extends DomainError {}
 
-/** The tool is unknown, outside the caller's scopes, or switched off. */
+/** The tool is unknown, not allowed to the caller, or switched off. */
 export class ToolNotAvailableError extends DomainError {
 	constructor(name: string) {
 		super(`Tool "${name}" is not available`);

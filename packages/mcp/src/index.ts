@@ -1,11 +1,10 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { AccessKeyService, Scope } from "@drillbox/core/access-keys";
+import type { AccessKeys, KeyIdentity } from "@drillbox/core/access-keys";
 import {
 	NotFoundError,
 	ToolInputError,
 	ToolNotAvailableError,
 } from "@drillbox/core/errors";
-import type { PreferencesService } from "@drillbox/core/preferences";
 import type { ToolRegistry } from "@drillbox/core/tools";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -19,13 +18,10 @@ import { z } from "zod";
 
 type Dependencies = {
 	registry: ToolRegistry;
-	accessKeys: AccessKeyService;
-	preferences: PreferencesService;
+	accessKeys: AccessKeys;
 	/** Told about failures that the client only hears of as "The tool failed". */
 	onError?: (error: unknown) => void;
 };
-
-type Identity = { userId: string; scopes: Scope[] };
 
 /**
  * A stateless Streamable HTTP endpoint: every request carries an access key and gets its own server.
@@ -96,23 +92,20 @@ function refuse(
 }
 
 function createServer(
-	{ registry, preferences, onError = console.error }: Dependencies,
-	{ userId, scopes }: Identity,
+	{ registry, onError = console.error }: Dependencies,
+	{ userId, allows }: KeyIdentity,
 ): Server {
 	const server = new Server(
 		{ name: "drillbox", version: "1.0.0" },
 		{ capabilities: { tools: {} } },
 	);
-	// "confirm" is not applied: MCP clients ask their own users.
-	const filter = async () => ({
-		scopes,
-		permissions: (await preferences.get(userId)).assistant.tools,
-	});
+	// The key alone decides. Clients ask their own users to confirm.
+	const filter = { allows };
 
 	server.setRequestHandler(ListToolsRequestSchema, async () => {
 		try {
 			return {
-				tools: registry.list(await filter()).map((tool) => ({
+				tools: registry.list(filter).map((tool) => ({
 					name: tool.name,
 					description: tool.description,
 					inputSchema: z.toJSONSchema(tool.inputSchema, {
@@ -136,7 +129,7 @@ function createServer(
 					params.name,
 					params.arguments ?? {},
 					{ userId },
-					await filter(),
+					filter,
 				);
 				return text(JSON.stringify(result ?? null));
 			} catch (error) {

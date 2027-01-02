@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-
-import type { AccessKeyRecord } from "../access-keys";
-import { AccessKeyService } from "../access-keys";
 import {
 	NotFoundError,
 	ToolInputError,
 	ToolNotAvailableError,
 } from "../errors";
 import { type Preferences, PreferencesService } from "../preferences";
+import { memoryAccessKeys } from "../testing";
 import { accountTools, permissionFor, type Tool, ToolRegistry } from "./index";
 
 const ctx = { userId: "user-1" };
@@ -17,6 +15,7 @@ function tool(name: string, access: Tool["access"]): Tool {
 	return {
 		name,
 		description: name,
+		resource: "preferences",
 		access,
 		inputSchema: z.object({ text: z.string().default("default") }),
 		run: async (input, { userId }) => ({ input, userId }),
@@ -41,10 +40,14 @@ describe("ToolRegistry", () => {
 		expect(() => new ToolRegistry([look, look])).toThrow("look");
 	});
 
-	it("lists tools within the scopes that are not off", () => {
+	it("lists the tools that are allowed and not off", () => {
 		expect(registry.list()).toEqual([look, change]);
-		expect(registry.list({ scopes: ["read"] })).toEqual([look]);
-		expect(registry.list({ scopes: ["write"] })).toEqual([change]);
+		expect(registry.list({ allows: (_, access) => access === "read" })).toEqual(
+			[look],
+		);
+		expect(
+			registry.list({ allows: (resource) => resource === "profile" }),
+		).toEqual([]);
 		expect(registry.list({ permissions: { look: "off" } })).toEqual([change]);
 	});
 
@@ -65,7 +68,7 @@ describe("ToolRegistry", () => {
 	it("refuses unknown, out-of-scope and switched-off tools", async () => {
 		for (const attempt of [
 			registry.run("missing", {}, ctx),
-			registry.run("change", {}, ctx, { scopes: ["read"] }),
+			registry.run("change", {}, ctx, { allows: () => false }),
 			registry.run("look", {}, ctx, { permissions: { look: "off" } }),
 		]) {
 			await expect(attempt).rejects.toBeInstanceOf(ToolNotAvailableError);
@@ -82,18 +85,11 @@ describe("ToolRegistry", () => {
 describe("accountTools", () => {
 	function setUp() {
 		const stored = new Map<string, Preferences>();
-		const keys: AccessKeyRecord[] = [];
 		const preferences = new PreferencesService({
 			find: async (userId) => stored.get(userId) ?? null,
 			save: async (userId, value) => void stored.set(userId, value),
 		});
-		const accessKeys = new AccessKeyService({
-			insert: async (record) => void keys.push(record),
-			listByUser: async (userId) => keys.filter((k) => k.userId === userId),
-			delete: async () => false,
-			findByHash: async () => null,
-			touch: async () => {},
-		});
+		const accessKeys = memoryAccessKeys();
 		const ada = { id: "user-1", name: "Ada", email: "ada@example.com" };
 		const users = {
 			find: async (userId: string) => (userId === ada.id ? ada : null),
@@ -142,11 +138,13 @@ describe("accountTools", () => {
 		expect((await preferences.get("user-1")).assistant.tools).toEqual({});
 	});
 
-	it("lists access keys without hashes", async () => {
+	it("lists the access keys of the current user", async () => {
 		const { tools, accessKeys } = setUp();
-		await accessKeys.create("user-1", { name: "Laptop", scopes: ["read"] });
+		await accessKeys.create("user-1", {
+			name: "Laptop",
+			permissions: { profile: ["read"] },
+		});
 		const keys = await tools.run("list_access_keys", {}, ctx);
 		expect(keys).toEqual(await accessKeys.list("user-1"));
-		expect(JSON.stringify(keys)).not.toContain("hash");
 	});
 });

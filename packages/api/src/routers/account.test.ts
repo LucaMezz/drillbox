@@ -19,7 +19,7 @@ function as(userId: string | null): { context: Context } {
 
 const ada = "user-1";
 const eve = "user-2";
-const readKey = { name: "Laptop", scopes: ["read" as const] };
+const readKey = { name: "Laptop", permissions: { profile: ["read" as const] } };
 
 describe("instance.config", () => {
 	it("is public", async () => {

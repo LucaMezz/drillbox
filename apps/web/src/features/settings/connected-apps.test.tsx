@@ -38,13 +38,17 @@ describe("ConnectedAppsSettings", () => {
 		await user.click(await button("Create access key"));
 		const dialog = within(await screen.findByRole("dialog"));
 		await user.type(dialog.getByLabelText("Name"), "Laptop");
-		await user.selectOptions(dialog.getByLabelText("Access"), "write");
+		await user.selectOptions(dialog.getByLabelText("Access"), "full");
 		await user.selectOptions(dialog.getByLabelText("Expires"), "30");
 		await user.click(dialog.getByRole("button", { name: "Create key" }));
 
 		expect(api.accessKeys.create.mock.calls[0]?.[0]).toEqual({
 			name: "Laptop",
-			scopes: ["read", "write"],
+			permissions: {
+				profile: ["read"],
+				preferences: ["read", "write"],
+				accessKeys: ["read"],
+			},
 			expiresInDays: 30,
 		});
 		expect(
@@ -91,8 +95,31 @@ describe("ConnectedAppsSettings", () => {
 
 		expect(api.accessKeys.create.mock.calls[0]?.[0]).toEqual({
 			name: "Laptop",
-			scopes: ["read"],
+			permissions: {
+				profile: ["read"],
+				preferences: ["read"],
+				accessKeys: ["read"],
+			},
 			expiresInDays: undefined,
+		});
+	});
+
+	it("can choose permissions one by one", async () => {
+		const { user } = renderApp(<ConnectedAppsSettings />);
+		await user.click(await button("Create access key"));
+		const dialog = within(await screen.findByRole("dialog"));
+		await user.type(dialog.getByLabelText("Name"), "Laptop");
+		await user.selectOptions(dialog.getByLabelText("Access"), "custom");
+
+		await user.click(dialog.getByRole("button", { name: "Create key" }));
+		expect(await dialog.findByText("Choose at least one")).toBeDefined();
+		await user.click(
+			dialog.getByRole("checkbox", { name: "Change preferences" }),
+		);
+		await user.click(dialog.getByRole("button", { name: "Create key" }));
+
+		expect(api.accessKeys.create.mock.calls[0]?.[0]).toMatchObject({
+			permissions: { preferences: ["write"] },
 		});
 	});
 

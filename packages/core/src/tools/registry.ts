@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { Scope } from "../access-keys";
+import type { Access, KeyIdentity, Resource } from "../access-keys";
 import { ToolInputError, ToolNotAvailableError } from "../errors";
 import type { ToolPermission } from "../preferences";
 
@@ -9,7 +9,9 @@ export type ToolContext = { userId: string };
 export interface Tool {
 	name: string;
 	description: string;
-	access: Scope;
+	/** What the tool works on, and whether it changes it. */
+	resource: Resource;
+	access: Access;
 	inputSchema: z.ZodObject;
 	/** Receives input already parsed by `inputSchema`: call it through the registry. */
 	run(input: unknown, ctx: ToolContext): Promise<unknown>;
@@ -17,8 +19,13 @@ export interface Tool {
 
 type Permissions = Record<string, ToolPermission>;
 
-/** An absent `scopes` or `permissions` does not restrict anything. */
-export type ToolFilter = { scopes?: Scope[]; permissions?: Permissions };
+/** An absent `allows` or `permissions` does not restrict anything. */
+export type ToolFilter = {
+	/** What the caller's access key grants. */
+	allows?: KeyIdentity["allows"];
+	/** What the user chose for the assistant. */
+	permissions?: Permissions;
+};
 
 export function permissionFor(
 	tool: Tool,
@@ -64,9 +71,9 @@ export class ToolRegistry {
 	}
 }
 
-function isAvailable(tool: Tool, { scopes, permissions }: ToolFilter): boolean {
+function isAvailable(tool: Tool, { allows, permissions }: ToolFilter): boolean {
 	return (
-		(!scopes || scopes.includes(tool.access)) &&
+		(!allows || allows(tool.resource, tool.access)) &&
 		permissionFor(tool, permissions) !== "off"
 	);
 }

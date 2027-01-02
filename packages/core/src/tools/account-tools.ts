@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { AccessKeyService } from "../access-keys";
+import type { AccessKeys } from "../access-keys";
 import { NotFoundError } from "../errors";
 import {
 	type PreferencesPatch,
@@ -32,11 +32,12 @@ export function accountTools({
 }: {
 	users: UserDirectory;
 	preferences: PreferencesService;
-	accessKeys: AccessKeyService;
+	accessKeys: AccessKeys;
 }): Tool[] {
 	return [
 		{
 			name: "get_profile",
+			resource: "profile",
 			description: "Get the name and email of the signed-in user.",
 			access: "read",
 			inputSchema: z.object({}),
@@ -48,6 +49,7 @@ export function accountTools({
 		},
 		{
 			name: "get_preferences",
+			resource: "preferences",
 			description: "Get the user's theme, editor and assistant preferences.",
 			access: "read",
 			inputSchema: z.object({}),
@@ -55,6 +57,7 @@ export function accountTools({
 		},
 		{
 			name: "update_preferences",
+			resource: "preferences",
 			description: "Change the user's theme, editor or assistant preferences.",
 			access: "write",
 			inputSchema: updatePreferencesInput,
@@ -63,8 +66,9 @@ export function accountTools({
 		},
 		{
 			name: "list_access_keys",
+			resource: "accessKeys",
 			description:
-				"List the user's access keys: names, scopes and dates, never the keys themselves.",
+				"List the user's access keys: names, permissions and dates, never the keys themselves.",
 			access: "read",
 			inputSchema: z.object({}),
 			run: (_input, { userId }) => accessKeys.list(userId),

@@ -1,3 +1,4 @@
+import { apiKey } from "@better-auth/api-key";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import {
 	canCreateAccount,
@@ -15,7 +16,7 @@ import {
 	createAuthMiddleware,
 	getSessionFromCtx,
 } from "better-auth/api";
-import { genericOAuth, twoFactor } from "better-auth/plugins";
+import { admin, genericOAuth, twoFactor } from "better-auth/plugins";
 
 const daySeconds = 24 * 60 * 60;
 
@@ -68,10 +69,34 @@ export function createAuth({
 						}),
 				}),
 		},
-		// These stay reachable when password login is off, so close them.
-		disabledPaths: auth.password.enabled
-			? []
-			: ["/request-password-reset", "/reset-password", "/change-password"],
+		disabledPaths: [
+			// These stay reachable when password login is off, so close them.
+			...(auth.password.enabled
+				? []
+				: ["/request-password-reset", "/reset-password", "/change-password"]),
+			// Keys are managed through the API of the app, which applies its policy.
+			...["create", "verify", "get", "update", "delete", "list"].map(
+				(action) => `/api-key/${action}`,
+			),
+			// There is no screen for managing users, so nothing needs these yet.
+			...[
+				"ban-user",
+				"create-user",
+				"get-user",
+				"has-permission",
+				"impersonate-user",
+				"list-user-sessions",
+				"list-users",
+				"remove-user",
+				"revoke-user-session",
+				"revoke-user-sessions",
+				"set-role",
+				"set-user-password",
+				"stop-impersonating",
+				"unban-user",
+				"update-user",
+			].map((action) => `/admin/${action}`),
+		],
 		...(send && {
 			emailVerification: {
 				sendOnSignIn: auth.requireEmailVerification,
@@ -89,6 +114,8 @@ export function createAuth({
 			// Runs for every way to create an account, whatever the endpoint.
 			validateUserInfo: ({ user, source }) => {
 				if (source.action !== "create-user") return;
+				// An admin may create accounts that nobody can sign up for.
+				if (source.method === "admin") return;
 				const newAccount = {
 					email: user.email ?? "",
 					emailVerified: user.emailVerified,
@@ -156,6 +183,16 @@ export function createAuth({
 		logger: { log: logWithoutDetails },
 		plugins: [
 			twoFactor(),
+			admin(),
+			apiKey({
+				defaultPrefix: "dbx_",
+				requireName: true,
+				maximumNameLength: 64,
+				// Enough of a key to tell it apart in a list.
+				startingCharactersConfig: { charactersLength: 12 },
+				keyExpiration: { maxExpiresIn: 3650 },
+				rateLimit: { enabled: false },
+			}),
 			genericOAuth({
 				config: auth.sso.map(({ id, name, issuer, ...provider }) => ({
 					providerId: id,

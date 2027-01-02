@@ -8,7 +8,6 @@ export function mcpRoute({ api }: Services): Router {
 	const handler = createMcpHandler({
 		registry: api.tools,
 		accessKeys: api.accessKeys,
-		preferences: api.preferences,
 	});
 	const router = express.Router();
 	// Every type is parsed here, so that no body gets past the size limit.

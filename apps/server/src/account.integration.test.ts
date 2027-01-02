@@ -21,10 +21,12 @@ async function call(client: Client, procedure: string, input: unknown = {}) {
 	return { status: response.status, body: await response.json() };
 }
 
-async function createKey(client: Client, scopes: string[]) {
+const read = { profile: ["read"] };
+
+async function createKey(client: Client, permissions: object = read) {
 	const { body } = await call(client, "accessKeys/create", {
 		name: "Laptop",
-		scopes,
+		permissions,
 		expiresInDays: 30,
 	});
 	return body as { key: { id: string }; token: string };
@@ -50,9 +52,11 @@ describe("access keys", () => {
 		const ada = await signedUp();
 		const { accessKeys } = server.services.api;
 
-		const { key, token } = await createKey(ada, ["read"]);
+		const { key, token } = await createKey(ada);
 
-		expect(await accessKeys.verify(token)).toMatchObject({ scopes: ["read"] });
+		const identity = await accessKeys.verify(token);
+		expect(identity?.allows("profile", "read")).toBe(true);
+		expect(identity?.allows("preferences", "read")).toBe(false);
 		const listed = await call(ada, "accessKeys/list");
 		expect(listed.body).toEqual([{ ...key, lastUsedAt: expect.any(String) }]);
 		expect(JSON.stringify(listed.body)).not.toContain(token);
@@ -61,10 +65,69 @@ describe("access keys", () => {
 		expect(await accessKeys.verify(token)).toBeNull();
 	});
 
+	it("is a Better Auth API key with permissions", async () => {
+		const ada = await signedUp();
+		const { token } = await createKey(ada);
+
+		const response = await server.client().post("/api/auth/api-key/verify", {});
+		const { rows } = await server.services.db.$client.query(
+			"select prefix, permissions from apikey where start = $1",
+			[token.slice(0, 12)],
+		);
+
+		expect(response.status).toBe(404);
+		expect(rows).toEqual([
+			{ prefix: "dbx_", permissions: '{"profile":["read"]}' },
+		]);
+	});
+
+	it("cannot be managed through the plugin's own endpoints", async () => {
+		const ada = await signedUp();
+
+		const created = await ada.post("/api/auth/api-key/create", { name: "x" });
+		const listed = await ada.request("/api/auth/api-key/list");
+
+		expect([created.status, listed.status]).toEqual([404, 404]);
+	});
+
+	it("accepts the longest name and lifetime offered", async () => {
+		const ada = await signedUp();
+
+		const { status } = await call(ada, "accessKeys/create", {
+			name: "n".repeat(64),
+			permissions: read,
+			expiresInDays: 3650,
+		});
+
+		expect(status).toBe(200);
+	});
+
+	it("is not limited to a number of requests", async () => {
+		const ada = await signedUp();
+		const { token } = await createKey(ada);
+		const { accessKeys } = server.services.api;
+
+		for (let request = 0; request < 15; request += 1) {
+			expect(await accessKeys.verify(token)).not.toBeNull();
+		}
+	});
+
+	it("stops working once it expires", async () => {
+		const ada = await signedUp();
+		const { key, token } = await createKey(ada);
+
+		await server.services.db.$client.query(
+			"update apikey set expires_at = now() - interval '1 second' where id = $1",
+			[key.id],
+		);
+
+		expect(await server.services.api.accessKeys.verify(token)).toBeNull();
+	});
+
 	it("keeps one user's keys from another", async () => {
 		const ada = await signedUp();
 		const grace = await signedUp();
-		const { key, token } = await createKey(ada, ["read", "write"]);
+		const { key, token } = await createKey(ada);
 
 		expect((await call(grace, "accessKeys/list")).body).toEqual([]);
 		const revoked = await call(grace, "accessKeys/revoke", {
@@ -77,7 +140,7 @@ describe("access keys", () => {
 
 	it("disappear with the account", async () => {
 		const ada = await signedUp();
-		const { token } = await createKey(ada, ["read"]);
+		const { token } = await createKey(ada);
 
 		await ada.post("/api/auth/delete-user");
 

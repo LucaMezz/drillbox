@@ -453,7 +453,35 @@ describe("auth.admin", () => {
 		expect(await client.user()).toMatchObject({
 			name: "Root",
 			emailVerified: true,
+			role: "admin",
 		});
+	});
+
+	it("answers the same when a new address is taken as when it is free", async () => {
+		const server = await start({
+			auth: { requireEmailVerification: true },
+			smtp: { host: "localhost", from: "drillbox@example.com" },
+		});
+		const taken = newEmail();
+		await server.client().signUp(taken);
+
+		const fields = async (email: string) => {
+			const response = await server.client().signUp(email);
+			const { user } = (await response.json()) as { user: object };
+			return Object.keys(user).sort();
+		};
+
+		expect(await fields(taken)).toEqual(await fields(newEmail()));
+	});
+
+	it("gives everyone else the user role, and no admin endpoints", async () => {
+		const server = await start();
+		const client = server.client();
+		await client.signUp(newEmail());
+
+		expect(await client.user()).toMatchObject({ role: "user" });
+		const listed = await client.request("/api/auth/admin/list-users");
+		expect(listed.status).toBe(404);
 	});
 
 	it("is reported when someone else may hold its email", async () => {

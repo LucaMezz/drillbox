@@ -1,7 +1,6 @@
 import { Agent, OpenAiCompatibleProvider } from "@drillbox/agent";
 import type { Context as ApiContext } from "@drillbox/api/context";
 import { createAuth } from "@drillbox/auth";
-import { AccessKeyService } from "@drillbox/core/access-keys";
 import {
 	type InstanceConfig,
 	publicInstanceConfig,
@@ -13,6 +12,8 @@ import { createDb } from "@drillbox/db";
 import { DrizzleAccessKeyRepository } from "@drillbox/db/repositories/access-keys";
 import { DrizzlePreferencesRepository } from "@drillbox/db/repositories/preferences";
 import { DrizzleUserDirectory } from "@drillbox/db/repositories/users";
+
+import { BetterAuthAccessKeys } from "./access-keys";
 
 export type ServicesOptions = {
 	config: InstanceConfig;
@@ -50,7 +51,10 @@ export function createServices({
 	const preferences = new PreferencesService(
 		new DrizzlePreferencesRepository(db),
 	);
-	const accessKeys = new AccessKeyService(new DrizzleAccessKeyRepository(db));
+	const accessKeys = new BetterAuthAccessKeys(
+		auth,
+		new DrizzleAccessKeyRepository(db),
+	);
 	const users = new DrizzleUserDirectory(db);
 	const tools = new ToolRegistry(
 		accountTools({

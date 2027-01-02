@@ -11,13 +11,20 @@ beforeAll(async () => {
 });
 afterAll(() => server.close());
 
-async function createKey(scopes: string[]) {
+const read = {
+	profile: ["read"],
+	preferences: ["read"],
+	accessKeys: ["read"],
+};
+const readAndWrite = { ...read, preferences: ["read", "write"] };
+
+async function createKey(permissions: object) {
 	const browser = server.client();
 	const email = newEmail();
 	await browser.signUp(email);
 	const response = await browser.post("/api-reference/accessKeys/create", {
 		name: "Laptop",
-		scopes,
+		permissions,
 	});
 	const { key, token } = (await response.json()) as {
 		key: { id: string };
@@ -52,7 +59,7 @@ function post(token: string | undefined, body = ping, path = "/mcp") {
 
 describe("/mcp", () => {
 	it("gives a client the tools and the data of the key's owner", async () => {
-		const { email, token } = await createKey(["read"]);
+		const { email, token } = await createKey(read);
 		const client = await connect(token);
 
 		const { tools } = await client.listTools();
@@ -71,8 +78,8 @@ describe("/mcp", () => {
 			name: "update_preferences",
 			arguments: { theme: "light" },
 		};
-		const reader = await createKey(["read"]);
-		const writer = await createKey(["read", "write"]);
+		const reader = await createKey(read);
+		const writer = await createKey(readAndWrite);
 		const theme = async ({ browser }: typeof reader) => {
 			const response = await browser.post("/api-reference/preferences/get");
 			return ((await response.json()) as { theme: string }).theme;
@@ -89,7 +96,7 @@ describe("/mcp", () => {
 	});
 
 	it("refuses a missing key, a session cookie and a revoked key", async () => {
-		const { browser, id, token } = await createKey(["read"]);
+		const { browser, id, token } = await createKey(read);
 		expect((await post(token)).status).toBe(200);
 
 		expect((await post(undefined)).status).toBe(401);
@@ -99,7 +106,7 @@ describe("/mcp", () => {
 	});
 
 	it("does not exist when the instance turns it off", async () => {
-		const { token } = await createKey(["read"]);
+		const { token } = await createKey(read);
 		const off = await startServer({ mcp: { enabled: false } });
 		const response = await fetch(new URL("/mcp", off.url), {
 			method: "POST",
@@ -110,7 +117,7 @@ describe("/mcp", () => {
 	});
 
 	it("limits the body whatever its declared type", async () => {
-		const { token } = await createKey(["read"]);
+		const { token } = await createKey(read);
 		const large = JSON.stringify({ padding: "x".repeat(200_000) });
 
 		for (const type of ["application/json", "text/plain; application/json"]) {
@@ -129,7 +136,7 @@ describe("/mcp", () => {
 	});
 
 	it("never prints an access key", async () => {
-		const { token } = await createKey(["read"]);
+		const { token } = await createKey(read);
 		const secret = token.slice("dbx_".length);
 
 		const output = await captureOutput(async () => {

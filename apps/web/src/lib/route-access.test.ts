@@ -83,12 +83,9 @@ describe("settings the instance can switch off", () => {
 		).resolves.toBe("/settings/account");
 	});
 
-	it("closes the assistant page when nothing uses its tools", async () => {
+	it("closes the assistant page without an assistant, even with MCP", async () => {
 		await expect(
 			redirectOf(Assistant, { config: { assistant: false } }),
-		).resolves.toBeUndefined();
-		await expect(
-			redirectOf(Assistant, { config: { assistant: false, mcp: false } }),
 		).resolves.toBe("/settings/account");
 	});
 });

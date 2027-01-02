@@ -41,8 +41,7 @@ const sections = [
 		to: "/settings/assistant",
 		label: "Assistant",
 		icon: BotIcon,
-		// Connected apps obey the tool permissions on this page too.
-		available: ({ assistant, mcp }) => assistant || mcp,
+		available: ({ assistant }) => assistant,
 	},
 	{
 		to: "/settings/connected-apps",

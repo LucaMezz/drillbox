@@ -7,6 +7,7 @@ import { OpenAiCompatibleProvider } from "./index";
 const tool: Tool = {
 	name: "save",
 	description: "Save.",
+	resource: "preferences",
 	access: "write",
 	inputSchema: z.object({ value: z.string() }),
 	run: async () => null,

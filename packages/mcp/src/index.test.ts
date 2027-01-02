@@ -1,15 +1,11 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import {
-	type AccessKeyRecord,
-	type AccessKeyRepository,
-	AccessKeyService,
-	type Scope,
-} from "@drillbox/core/access-keys";
+import type { AccessKeys, KeyPermissions } from "@drillbox/core/access-keys";
 import {
 	type Preferences,
 	PreferencesService,
 } from "@drillbox/core/preferences";
+import { memoryAccessKeys } from "@drillbox/core/testing";
 import { accountTools, ToolRegistry } from "@drillbox/core/tools";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -17,29 +13,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMcpHandler } from "./index";
 
-class MemoryKeys implements AccessKeyRepository {
-	private records: AccessKeyRecord[] = [];
-	async insert(record: AccessKeyRecord) {
-		this.records.push(record);
-	}
-	async listByUser(userId: string) {
-		return this.records.filter((record) => record.userId === userId);
-	}
-	async delete(userId: string, id: string) {
-		const before = this.records.length;
-		this.records = this.records.filter(
-			(record) => record.id !== id || record.userId !== userId,
-		);
-		return this.records.length < before;
-	}
-	async findByHash(hash: string) {
-		return this.records.find((record) => record.hash === hash) ?? null;
-	}
-	async touch() {}
-}
-
 let now: Date;
-let accessKeys: AccessKeyService;
+let accessKeys: AccessKeys;
 let preferences: PreferencesService;
 let registry: ToolRegistry;
 let server: Server;
@@ -63,14 +38,13 @@ beforeEach(async () => {
 			saved.set(userId, value);
 		},
 	});
-	accessKeys = new AccessKeyService(new MemoryKeys(), () => now);
+	accessKeys = memoryAccessKeys(() => now);
 	registry = new ToolRegistry(
 		accountTools({ users: { find: findUser }, preferences, accessKeys }),
 	);
 	const handler = createMcpHandler({
 		registry,
 		accessKeys,
-		preferences,
 		onError,
 	});
 	server = createServer(async (req, res) => {
@@ -94,8 +68,23 @@ afterEach(async () => {
 	vi.clearAllMocks();
 });
 
-function createKey(scopes: Scope[], userId = "ada", expiresInDays?: number) {
-	return accessKeys.create(userId, { name: "test", scopes, expiresInDays });
+const read: KeyPermissions = {
+	profile: ["read"],
+	preferences: ["read"],
+	accessKeys: ["read"],
+};
+const write: KeyPermissions = { preferences: ["write"] };
+
+function createKey(
+	permissions: KeyPermissions,
+	userId = "ada",
+	expiresInDays?: number,
+) {
+	return accessKeys.create(userId, {
+		name: "test",
+		permissions,
+		expiresInDays,
+	});
 }
 
 async function connect(token: string) {
@@ -146,14 +135,14 @@ describe("authentication", () => {
 	});
 
 	it("answers 401 to an expired key", async () => {
-		const { token } = await createKey(["read"], "ada", 1);
+		const { token } = await createKey(read, "ada", 1);
 		now = new Date("2027-01-03T00:00:00Z");
 
 		expect((await post(`Bearer ${token}`)).status).toBe(401);
 	});
 
 	it("answers 401 to a revoked key", async () => {
-		const { key, token } = await createKey(["read"]);
+		const { key, token } = await createKey(read);
 		await accessKeys.revoke("ada", key.id);
 
 		expect((await post(`Bearer ${token}`)).status).toBe(401);
@@ -171,7 +160,7 @@ describe("authentication", () => {
 	});
 
 	it("answers 405 to anything but POST, as the endpoint is stateless", async () => {
-		const { token } = await createKey(["read"]);
+		const { token } = await createKey(read);
 
 		const response = await fetch(url, {
 			headers: { authorization: `Bearer ${token}` },
@@ -183,21 +172,22 @@ describe("authentication", () => {
 });
 
 describe("tools", () => {
-	it.each<[Scope[], string[]]>([
-		[["read"], readTools],
-		[["write"], ["update_preferences"]],
+	it.each<[KeyPermissions, string[]]>([
+		[read, readTools],
+		[write, ["update_preferences"]],
+		[{ profile: ["read"] }, ["get_profile"]],
 		[
-			["read", "write"],
-			[...readTools, "update_preferences"],
+			{ preferences: ["read", "write"] },
+			["get_preferences", "update_preferences"],
 		],
-	])("lists what the scopes %j allow", async (scopes, names) => {
-		const client = await connect((await createKey(scopes)).token);
+	])("lists what the permissions %j allow", async (permissions, names) => {
+		const client = await connect((await createKey(permissions)).token);
 
 		expect(await toolNames(client)).toEqual([...names].sort());
 	});
 
 	it("describes the input and whether the tool only reads", async () => {
-		const client = await connect((await createKey(["write"])).token);
+		const client = await connect((await createKey(write)).token);
 
 		const [tool] = (await client.listTools()).tools;
 
@@ -209,7 +199,7 @@ describe("tools", () => {
 	});
 
 	it("runs a tool as the owner of the key", async () => {
-		const client = await connect((await createKey(["read"], "grace")).token);
+		const client = await connect((await createKey(read, "grace")).token);
 
 		const result = await call(client, "get_profile");
 
@@ -217,7 +207,7 @@ describe("tools", () => {
 	});
 
 	it("runs a write tool, even one that the agent would confirm", async () => {
-		const client = await connect((await createKey(["write"])).token);
+		const client = await connect((await createKey(write)).token);
 
 		await call(client, "update_preferences", { theme: "light" });
 
@@ -226,13 +216,13 @@ describe("tools", () => {
 
 	it("accepts a body that the server has already parsed", async () => {
 		parseBody = true;
-		const client = await connect((await createKey(["read"])).token);
+		const client = await connect((await createKey(read)).token);
 
 		expect(await toolNames(client)).toEqual(readTools);
 	});
 
 	it("refuses a write tool to a read key", async () => {
-		const client = await connect((await createKey(["read"])).token);
+		const client = await connect((await createKey(read)).token);
 
 		const result = await call(client, "update_preferences", { theme: "light" });
 
@@ -240,19 +230,25 @@ describe("tools", () => {
 		expect((await preferences.get("ada")).theme).toBe("dark");
 	});
 
-	it("hides and refuses a tool that is off", async () => {
+	it("goes by the key alone, not by the assistant's tool settings", async () => {
 		await preferences.update("ada", {
 			assistant: { tools: { get_profile: "off" } },
 		});
-		const client = await connect((await createKey(["read"])).token);
+		const client = await connect((await createKey(read)).token);
 
-		expect(await toolNames(client)).not.toContain("get_profile");
+		expect(await toolNames(client)).toContain("get_profile");
+		expect((await call(client, "get_profile")).isError).toBe(false);
+	});
+
+	it("refuses a tool on a resource the key does not name", async () => {
+		const client = await connect((await createKey(write)).token);
+
 		expect((await call(client, "get_profile")).isError).toBe(true);
 		expect(findUser).not.toHaveBeenCalled();
 	});
 
 	it("returns bad input as a tool error", async () => {
-		const client = await connect((await createKey(["write"])).token);
+		const client = await connect((await createKey(write)).token);
 
 		const result = await call(client, "update_preferences", { theme: "pink" });
 
@@ -263,22 +259,11 @@ describe("tools", () => {
 	it("reports an unexpected failure without its details", async () => {
 		const failure = new Error("password authentication failed for db");
 		findUser.mockRejectedValueOnce(failure);
-		const client = await connect((await createKey(["read"])).token);
+		const client = await connect((await createKey(read)).token);
 
 		const result = await call(client, "get_profile");
 
 		expect(result).toEqual({ isError: true, text: "The tool failed" });
-		expect(onError).toHaveBeenCalledWith(failure);
-	});
-
-	it("does not leak why the tools could not be listed", async () => {
-		const failure = new Error("select * from preferences, params: ada");
-		const client = await connect((await createKey(["read"])).token);
-		vi.spyOn(preferences, "get").mockRejectedValueOnce(failure);
-
-		await expect(client.listTools()).rejects.toThrow(
-			/^MCP error -32603: The tools could not be listed$/,
-		);
 		expect(onError).toHaveBeenCalledWith(failure);
 	});
 });

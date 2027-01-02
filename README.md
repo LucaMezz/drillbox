@@ -102,8 +102,9 @@ The web app runs at <http://localhost:3001> and the API at <http://localhost:300
 | `pnpm depcruise`                  | Check dependency boundaries                                   |
 | `pnpm license-check`              | Check dependency licenses                                     |
 
-`pnpm auth:generate` leaves out `withTimezone: true` on the timestamps. Put it back, or the migration
-check fails.
+`pnpm auth:generate` leaves out `withTimezone: true` on the timestamps, and the reference from
+`apikey.reference_id` to `user.id`. Put both back, or the migration check fails and the keys of a
+deleted user remain.
 
 ## Testing
 

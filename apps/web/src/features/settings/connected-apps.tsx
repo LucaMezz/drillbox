@@ -26,6 +26,8 @@ import {
 	useCreateAccessKey,
 	useRevokeAccessKey,
 } from "./access-keys";
+import { PermissionList } from "./permission-list";
+import { accessLabel, permissionsFor } from "./permissions";
 import { SelectRow } from "./preference-rows";
 import { SettingsCard, SettingsPage } from "./settings-section";
 
@@ -104,13 +106,13 @@ function KeyItem({
 	accessKey: AccessKey;
 	onRevoke: () => void;
 }) {
-	const { name, prefix, scopes, lastUsedAt, expiresAt } = accessKey;
+	const { name, prefix, permissions, lastUsedAt, expiresAt } = accessKey;
 	return (
 		<li className="flex items-center justify-between gap-4 py-3">
 			<div className="flex min-w-0 flex-col gap-1">
 				<span className="flex flex-wrap items-center gap-2 font-medium">
 					<span className="truncate">{name}</span>
-					<Badge>{scopes.includes("write") ? "Read and write" : "Read"}</Badge>
+					<Badge>{accessLabel(permissions)}</Badge>
 					{isExpired(accessKey) && <Badge>Expired</Badge>}
 				</span>
 				<span className="text-muted-foreground">
@@ -137,8 +139,9 @@ function KeyItem({
 }
 
 const accessOptions = [
-	{ value: "read", label: "Read" },
-	{ value: "write", label: "Read and write" },
+	{ value: "read", label: "Read only" },
+	{ value: "full", label: "Full access" },
+	{ value: "custom", label: "Custom" },
 ] as const;
 
 const neverExpires = 0;
@@ -149,19 +152,26 @@ const expiryOptions = [
 	{ value: neverExpires, label: "Never" },
 ];
 
-const newKeySchema = z.object({
-	name: z
-		.string()
-		.trim()
-		.min(1, "Enter a name")
-		.max(64, "Use at most 64 characters"),
-	access: z.enum(["read", "write"]),
-	expiresInDays: z.number(),
-});
+const newKeySchema = z
+	.object({
+		name: z
+			.string()
+			.trim()
+			.min(1, "Enter a name")
+			.max(64, "Use at most 64 characters"),
+		access: z.enum(["read", "full", "custom"]),
+		chosen: z.array(z.string()),
+		expiresInDays: z.number(),
+	})
+	.refine(({ access, chosen }) => access !== "custom" || chosen.length > 0, {
+		error: "Choose at least one",
+		path: ["chosen"],
+	});
 
 const newKey: z.infer<typeof newKeySchema> = {
 	name: "",
 	access: "read",
+	chosen: [],
 	expiresInDays: 90,
 };
 
@@ -170,11 +180,10 @@ function CreateKeyDialog({ onClose }: { onClose: () => void }) {
 	const form = useForm({
 		defaultValues: newKey,
 		validators: { onSubmit: newKeySchema },
-		onSubmit: ({ value: { name, access, expiresInDays } }) =>
+		onSubmit: ({ value: { name, access, chosen, expiresInDays } }) =>
 			create.mutate({
 				name: name.trim(),
-				// A key may only do what its scopes name, so writing does not include reading.
-				scopes: access === "write" ? ["read", "write"] : ["read"],
+				permissions: permissionsFor(access, chosen),
 				expiresInDays:
 					expiresInDays === neverExpires ? undefined : expiresInDays,
 			}),
@@ -229,6 +238,21 @@ function CreateKeyDialog({ onClose }: { onClose: () => void }) {
 									/>
 								)}
 							</form.Field>
+							<form.Subscribe selector={({ values }) => values.access}>
+								{(access) =>
+									access === "custom" && (
+										<form.Field name="chosen">
+											{(field) => (
+												<PermissionList
+													value={field.state.value}
+													onChange={field.handleChange}
+													error={field.state.meta.errors[0]?.message}
+												/>
+											)}
+										</form.Field>
+									)
+								}
+							</form.Subscribe>
 							<form.Field name="expiresInDays">
 								{(field) => (
 									<SelectRow
