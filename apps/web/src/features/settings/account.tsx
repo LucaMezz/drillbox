@@ -39,15 +39,18 @@ export function AccountSettings({
 	/** What the user was doing when a link or provider sent them back with an error. */
 	failure?: AccountFailure | undefined;
 }) {
+	const messageFor = (flow: AccountFailure["flow"]) =>
+		failure?.flow === flow ? failure.message : undefined;
+
 	return (
 		<SettingsPage title="Account">
 			<NameCard name={user.name} />
 			<EmailCard
 				email={user.email}
 				canChange={config.email}
-				expired={failure === "emailChange"}
+				failure={messageFor("emailChange")}
 			/>
-			<SignInMethodsCard config={config} linkFailed={failure === "link"} />
+			<SignInMethodsCard config={config} failure={messageFor("link")} />
 			{config.accountDeletion && <DeleteAccountCard email={user.email} />}
 		</SettingsPage>
 	);
@@ -86,16 +89,16 @@ function NameCard({ name }: { name: string }) {
 function EmailCard({
 	email,
 	canChange,
-	expired,
+	failure,
 }: {
 	email: string;
 	canChange: boolean;
-	expired: boolean;
+	failure: string | undefined;
 }) {
 	return (
 		<SettingsCard title="Email" description={email}>
 			{canChange ? (
-				<ChangeEmail expired={expired} />
+				<ChangeEmail failure={failure} />
 			) : (
 				<p className="text-muted-foreground">
 					This server cannot send email, so the address cannot be changed.
@@ -105,7 +108,7 @@ function EmailCard({
 	);
 }
 
-function ChangeEmail({ expired }: { expired: boolean }) {
+function ChangeEmail({ failure }: { failure: string | undefined }) {
 	const change = useChangeEmail();
 	const form = useForm({
 		defaultValues: { newEmail: "" },
@@ -115,10 +118,8 @@ function ChangeEmail({ expired }: { expired: boolean }) {
 
 	return (
 		<Form onSubmit={form.handleSubmit}>
-			{expired && change.isIdle && (
-				<Alert variant="destructive">
-					That link has expired. Change your email again to get a new one.
-				</Alert>
+			{failure && change.isIdle && (
+				<Alert variant="destructive">{failure}</Alert>
 			)}
 			<ErrorAlert error={change.error} />
 			{change.isSuccess && (
@@ -143,10 +144,10 @@ function ChangeEmail({ expired }: { expired: boolean }) {
 
 function SignInMethodsCard({
 	config,
-	linkFailed,
+	failure,
 }: {
 	config: InstanceConfig;
-	linkFailed: boolean;
+	failure: string | undefined;
 }) {
 	const providers = config.ssoProviders;
 	const methods = useSignInMethods();
@@ -164,10 +165,8 @@ function SignInMethodsCard({
 			title="Sign-in methods"
 			description="The ways you can sign in to this account."
 		>
-			{linkFailed && !link.isPending && (
-				<Alert variant="destructive">
-					That provider could not be linked. It may belong to another account.
-				</Alert>
+			{failure && !link.isPending && (
+				<Alert variant="destructive">{failure}</Alert>
 			)}
 			<ErrorAlert error={link.error} />
 			<QueryView query={methods}>

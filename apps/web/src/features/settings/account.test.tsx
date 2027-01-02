@@ -74,12 +74,12 @@ describe("coming back from a link that failed", () => {
 			<AccountSettings
 				config={instanceConfig()}
 				user={session.user}
-				failure="emailChange"
+				failure={{ flow: "emailChange", message: "That link has expired." }}
 			/>,
 		);
 
 		expect(screen.getByRole("alert").textContent).toBe(
-			"That link has expired. Change your email again to get a new one.",
+			"That link has expired.",
 		);
 	});
 
@@ -88,13 +88,11 @@ describe("coming back from a link that failed", () => {
 			<AccountSettings
 				config={instanceConfig()}
 				user={session.user}
-				failure="link"
+				failure={{ flow: "link", message: "Not linked." }}
 			/>,
 		);
 
-		expect(screen.getByRole("alert").textContent).toContain(
-			"That provider could not be linked.",
-		);
+		expect(screen.getByRole("alert").textContent).toBe("Not linked.");
 	});
 });
 

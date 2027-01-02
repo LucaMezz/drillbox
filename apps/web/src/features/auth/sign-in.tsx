@@ -28,7 +28,7 @@ export function SignIn({
 				Sign in to pick up where you left off.
 			</AuthHeading>
 			{ssoError && (
-				<Alert variant="destructive">{ssoErrorMessage(ssoError)}</Alert>
+				<Alert variant="destructive">{ssoErrorMessage(ssoError, config)}</Alert>
 			)}
 			{config.passwordLogin && <PasswordSignIn canReset={config.email} />}
 			{config.passwordLogin && config.ssoProviders.length > 0 && <OrDivider />}
