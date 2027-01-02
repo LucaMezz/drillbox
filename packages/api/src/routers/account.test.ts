@@ -100,6 +100,22 @@ describe("accessKeys", () => {
 		expect(listed[0]).not.toHaveProperty("hash");
 	});
 
+	it("creates no key when MCP is off, and still revokes old ones", async () => {
+		const { key } = await call(appRouter.accessKeys.create, readKey, as(ada));
+		services.instance = { ...services.instance, mcp: false };
+
+		await expect(
+			call(appRouter.accessKeys.create, readKey, as(ada)),
+		).rejects.toMatchObject({ code: "FORBIDDEN" });
+		expect(
+			await call(appRouter.accessKeys.list, undefined, as(ada)),
+		).toHaveLength(1);
+		await call(appRouter.accessKeys.revoke, { id: key.id }, as(ada));
+		expect(await call(appRouter.accessKeys.list, undefined, as(ada))).toEqual(
+			[],
+		);
+	});
+
 	it("does not show or revoke another user's key", async () => {
 		const { key } = await call(appRouter.accessKeys.create, readKey, as(ada));
 		expect(await call(appRouter.accessKeys.list, undefined, as(eve))).toEqual(
